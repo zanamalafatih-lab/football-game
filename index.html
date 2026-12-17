@@ -1,0 +1,4099 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مسيرة مهاجم 3D - غرفة ملابس</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #090d16;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      touch-action: none;
+    }
+
+    #topHud {
+      position: fixed;
+      top: 5px;
+      left: 5px;
+      right: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      pointer-events: none;
+    }
+    .hudChips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      max-width: calc(100% - 114px);
+    }
+    .chip {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 2px 6px;
+      border-radius: 7px;
+      font-size: 9.5px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    #adBoxTopRight {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: 1.5px solid #fef08a;
+      color: #09090b;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 9.5px;
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      cursor: pointer;
+      min-width: 106px;
+    }
+    #adBoxTopRight.locked {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    #adBoxTopRight span {
+      display: block;
+      font-size: 8.5px;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 5px;
+      padding: 1px 4px;
+      margin-top: 2px;
+    }
+
+    #banner {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(95%, 840px);
+      background: rgba(15, 23, 42, 0.95);
+      border-right: 4px solid #22c55e;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      line-height: 1.35;
+      text-align: center;
+      z-index: 19;
+      pointer-events: none;
+    }
+
+    #goalPopup {
+      display: none;
+      position: fixed;
+      top: 28%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(22, 163, 74, 0.97);
+      border: 2px solid #bbf7d0;
+      color: #fff;
+      padding: 12px 26px;
+      border-radius: 14px;
+      font-size: 22px;
+      font-weight: 900;
+      z-index: 26;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #subCenterPopup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.97);
+      border: 2px solid #facc15;
+      color: #fde047;
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 20px;
+      font-weight: 900;
+      z-index: 35;
+      pointer-events: none;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+    }
+
+    #lobbyBar {
+      position: fixed;
+      bottom: 8px;
+      left: 6px;
+      right: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      z-index: 22;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: bold;
+      font-size: 11px;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-next { background: #16a34a; font-size: 12px; padding: 7px 12px; }
+    .btn-contracts { background: #2563eb; }
+    .btn-salary { background: #0d9488; }
+    .btn-quests { background: #d97706; }
+    .btn-shop { background: #e11d48; }
+    .btn-style { background: #0284c7; }
+    .btn-stats { background: #0891b2; }
+    .btn-week { background: #7c3aed; }
+    .btn-react { background: #be185d; }
+    .btn-lang { background: #4f46e5; }
+    .btn-savefile { background: #0f766e; }
+    .btn-sound { background: #334155; }
+    .btn-reset { background: #475569; }
+
+    #playHud {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 21;
+      pointer-events: none;
+    }
+
+    #powerRulerWrap {
+      pointer-events: auto;
+      position: fixed;
+      left: 14px;
+      top: 47%;
+      transform: translateY(-50%);
+      width: 52px;
+      height: 185px;
+      background: rgba(9, 9, 11, 0.9);
+      border: 2px solid rgba(255,255,255,0.5);
+      border-radius: 10px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .rulerMark { font-size: 9px; color: #e4e4e7; font-weight: bold; line-height: 1; }
+    #rulerTrack {
+      position: relative;
+      width: 14px;
+      flex: 1;
+      margin: 4px 0;
+      background: linear-gradient(to top, #16a34a, #eab308, #ef4444);
+      border-radius: 6px;
+    }
+    #rulerThumb {
+      position: absolute;
+      left: -6px;
+      bottom: 44.4%;
+      width: 26px;
+      height: 10px;
+      background: #dc2626;
+      border: 2px solid #ffffff;
+      border-radius: 4px;
+      transform: translateY(50%);
+    }
+    #skyChanceLabel { font-size: 8.5px; color: #fde047; font-weight: bold; text-align: center; }
+
+    #aimBox {
+      pointer-events: auto;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.35);
+      border: 2px solid #ffffff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #aimDot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: #facc15;
+      border: 1px solid #09090b;
+    }
+
+    #joyRing {
+      pointer-events: auto;
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      width: 114px;
+      height: 114px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.62);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #joyKnob {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #09090b;
+      border: 2px solid #e4e4e7;
+      transform: translate(0px, 0px);
+    }
+
+    #rightPlayBtns {
+      pointer-events: auto;
+      position: fixed;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .auxRow {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 260px;
+    }
+    .auxRow button {
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    #cyanCluster {
+      position: relative;
+      width: 156px;
+      height: 132px;
+    }
+    .cyanPadBtn {
+      position: absolute;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 3px solid #09090b;
+      color: #09090b;
+      font-weight: 900;
+      font-size: 11.5px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.05;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+    .cyanPadBtn:active {
+      transform: scale(0.93);
+    }
+    #shootBtn {
+      top: 0px;
+      left: 50px;
+      background: #22d3ee;
+      color: #09090b;
+    }
+    #shootBtn.slideMode {
+      background: #fb923c;
+      color: #09090b;
+    }
+    #passBtn {
+      top: 46px;
+      right: 2px;
+      background: #22d3ee;
+      color: #09090b;
+    }
+    #sprintBtn {
+      bottom: 4px;
+      left: 16px;
+      background: #22d3ee;
+      color: #09090b;
+    }
+    #sprintBtn.active {
+      background: #4ade80;
+      color: #09090b;
+      box-shadow: 0 0 12px #4ade80;
+    }
+
+    #bicycleBtn { background: #be123c; }
+    #camViewBtn { background: #4f46e5; }
+    #weatherBtn { background: #1d4ed8; }
+    #sessionActionBtn { background: #475569; }
+
+    #onboardingOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 20, 0.94);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .onboardCard {
+      width: min(94%, 440px);
+      background: #111c2d;
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .onboardTitle {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fde047;
+      text-align: center;
+    }
+    .onboardSub {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      text-align: center;
+      line-height: 1.45;
+    }
+    .fieldLabel {
+      font-size: 12px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: block;
+      margin-bottom: 5px;
+    }
+    .onboardInput, .onboardSelect {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255,255,255,0.28);
+      background: #09111e;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+    .onboardInput:focus, .onboardSelect:focus {
+      border-color: #22d3ee;
+    }
+    .onboardBtn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+    .onboardErr {
+      color: #fca5a5;
+      font-size: 11.5px;
+      font-weight: 700;
+      min-height: 16px;
+      text-align: center;
+    }
+
+    #modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      z-index: 40;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modalBox {
+      background: #111c15;
+      border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 14px;
+      padding: 14px;
+      width: min(96%, 620px);
+      max-height: 86vh;
+      overflow-y: auto;
+    }
+    .modalHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .exitModalBtn {
+      background: #dc2626;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      border-radius: 8px;
+    }
+    .itemCard {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 9px;
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="onboardingOverlay" role="dialog" aria-modal="true">
+    <div class="onboardCard">
+      <h2 class="onboardTitle" id="onboardTitleText">تسجيل دخول اللاعب</h2>
+      <p class="onboardSub" id="onboardSubText">اكتب اسمك واختر لغتك للدخول إلى اللوبي (يظهر مرة واحدة فقط عند أول دخول).</p>
+      <div>
+        <label class="fieldLabel" id="onboardNameLabel" for="playerNameInput">اسم اللاعب</label>
+        <input class="onboardInput" id="playerNameInput" type="text" maxlength="24" placeholder="اكتب اسمك هنا..." />
+      </div>
+      <div>
+        <label class="fieldLabel" id="onboardLangLabel" for="onboardLangSelect">اختار لغتك</label>
+        <select class="onboardSelect" id="onboardLangSelect">
+          <option value="ar">العربية</option>
+          <option value="ku">کوردی (سۆرانی)</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="onboardErr" id="onboardErrText"></div>
+      <button class="onboardBtn" id="onboardSubmitBtn" type="button">دخول إلى اللوبي</button>
+    </div>
+  </div>
+
+  <div id="topHud">
+    <div class="hudChips">
+      <div class="chip"><span id="lblPlayer">اللاعب</span>: <span id="hPlayer">-</span></div>
+      <div class="chip"><span id="lblClub">النادي</span>: <span id="hClub">-</span></div>
+      <div class="chip"><span id="lblDay">اليوم</span>: <span id="hDay">1</span> (<span id="lblWeek">أسبوع</span> <span id="hWeek">1</span>)</div>
+      <div class="chip">OVR: <span id="hOvr">62</span> | XP: <span id="hXp">0</span></div>
+      <div class="chip"><span id="lblStamina">لياقة</span>: <span id="hStamina">100</span>%</div>
+      <div class="chip"><span id="lblMoney">الرصيد</span>: $<span id="hMoney">400</span></div>
+      <div class="chip"><span id="lblSalary">الراتب</span>: $<span id="hSalary">120</span></div>
+      <div class="chip" id="hPowerChip">قوة الشوت: 50</div>
+      <div class="chip" id="hSlideChip">انزلاق: جاهز</div>
+      <div class="chip" id="hFormationsChip">خطط: -</div>
+      <div class="chip" id="hModeChip">غرفة الملابس</div>
+    </div>
+
+    <div id="adBoxTopRight" role="button" tabindex="0">
+      <div id="adBoxTitle">إعلان ومكافأة</div>
+      <span id="adRewardLabel">+$150 (0/6)</span>
+    </div>
+  </div>
+
+  <div id="banner">أنت في غرفة الملابس. اضغط "اليوم التالي" للدخول المباشر للملعب أو افتح أي قائمة بالأسفل.</div>
+  <div id="goalPopup">هدف!</div>
+  <div id="subCenterPopup">تم تبديلك</div>
+
+  <div id="lobbyBar">
+    <button class="btn-next" id="nextDayBtn">اليوم التالي</button>
+    <button class="btn-contracts" id="openContracts">العقود (60 نادي)</button>
+    <button class="btn-salary" id="openSalary">الراتب</button>
+    <button class="btn-quests" id="openQuests">المهام</button>
+    <button class="btn-shop" id="openShop">المتجر</button>
+    <button class="btn-style" id="openStyle">المظهر</button>
+    <button class="btn-stats" id="openStats">الإحصائيات</button>
+    <button class="btn-week" id="openWeekReport">أندية الأسبوع</button>
+    <button class="btn-react" id="openReactions">رد فعل الخصم</button>
+    <button class="btn-lang" id="openLangModalBtn">اللغة</button>
+    <button class="btn-savefile" id="exportSaveFileBtn">حفظ ملف</button>
+    <button class="btn-sound" id="toggleSoundBtn">الصوت: مفعل</button>
+    <button class="btn-reset" id="resetGame">مسيرة جديدة</button>
+  </div>
+
+  <div id="playHud">
+    <div id="powerRulerWrap">
+      <div class="rulerMark">100</div>
+      <div class="rulerMark">75</div>
+      <div id="rulerTrack">
+        <div id="rulerThumb"></div>
+      </div>
+      <div class="rulerMark">25</div>
+      <div class="rulerMark">10</div>
+      <div id="skyChanceLabel">سماء: 20%</div>
+    </div>
+
+    <div id="aimBox"><div id="aimDot"></div></div>
+
+    <div id="joyRing"><div id="joyKnob"></div></div>
+
+    <div id="rightPlayBtns">
+      <div class="auxRow">
+        <button id="bicycleBtn">مقصية</button>
+        <button id="camViewBtn">كاميرا</button>
+        <button id="weatherBtn">الأجواء</button>
+        <button id="sessionActionBtn">إنهاء الجلسة</button>
+      </div>
+      <div id="cyanCluster">
+        <button id="shootBtn" class="cyanPadBtn">تسديد</button>
+        <button id="passBtn" class="cyanPadBtn">تمرير</button>
+        <button id="sprintBtn" class="cyanPadBtn">ركض</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal">
+    <div class="modalBox">
+      <div class="modalHeader">
+        <h3 id="mTitle" style="margin:0;"></h3>
+        <button class="exitModalBtn" id="exitTopModalBtn">خروج</button>
+      </div>
+      <div id="mContent"></div>
+      <button id="closeModalBtn" style="background:#dc2626; width:100%; margin-top:10px;">خروج إلى غرفة الملابس</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js" onerror="window.__threeFailed=true"></script>
+  <script>
+    if (window.__threeFailed || typeof THREE === "undefined") {
+      const s2 = document.createElement("script");
+      s2.src = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
+      s2.async = false;
+      document.head.appendChild(s2);
+    }
+  </script>
+  <script>
+    const HAS_THREE = typeof THREE !== "undefined" && typeof THREE.WebGLRenderer !== "undefined";
+
+    const MATCH_DURATION_SEC = 360;
+    const TEAM_SLIDE_COOLDOWN_SEC = 180;
+    const AD_COOLDOWN_SEC = 12;
+    const MAX_DAILY_ADS = 6;
+
+    const I18N = {
+      ar: {
+        dir: "rtl",
+        langName: "العربية",
+        onboardTitle: "تسجيل دخول اللاعب",
+        onboardSub: "اكتب اسمك واختر لغتك للدخول إلى اللوبي (يظهر مرة واحدة فقط عند أول دخول).",
+        nameLabel: "اسم اللاعب",
+        namePlaceholder: "اكتب اسمك هنا...",
+        chooseLangLabel: "اختار لغتك",
+        enterLobbyBtn: "دخول إلى اللوبي",
+        nameRequiredErr: "يرجى كتابة اسمك أولاً للدخول.",
+        player: "اللاعب",
+        club: "النادي",
+        day: "اليوم",
+        week: "أسبوع",
+        stamina: "لياقة",
+        money: "الرصيد",
+        salary: "الراتب",
+        power: "قوة الشوت",
+        skyChance: "سماء",
+        slideLabel: "انزلاق",
+        ready: "جاهز",
+        formations: "خطط",
+        vs: "ضد",
+        lobbyMode: "غرفة الملابس",
+        trainingMode: "تمرين",
+        streak: "سلسلة",
+        matchMode: "مباراة",
+        blueTeam: "أزرق",
+        redTeam: "أحمر",
+        adTitle: "إعلان ومكافأة",
+        adLimitDone: "نفد حد اليوم",
+        adWait: "انتظر",
+        secShort: "ث",
+        nextDay: "اليوم التالي",
+        contracts: "العقود (60 نادي)",
+        salaryBtn: "الراتب",
+        quests: "المهام",
+        shop: "المتجر",
+        style: "المظهر",
+        stats: "الإحصائيات",
+        weekReport: "أندية الأسبوع",
+        reactions: "رد فعل الخصم",
+        langBtn: "اللغة",
+        saveFileBtn: "حفظ ملف",
+        soundOn: "الصوت: مفعل",
+        soundOff: "الصوت: مكتوم",
+        reset: "مسيرة جديدة",
+        shoot: "تسديد",
+        slide: "انزلاق",
+        pass: "تمرير",
+        sprint: "ركض",
+        bicycle: "مقصية",
+        camera: "كاميرا",
+        weather: "الأجواء",
+        endSession: "إنهاء الجلسة",
+        subBtn: "تبديل",
+        closeToLobby: "خروج إلى غرفة الملابس",
+        exitBtn: "خروج",
+        goalBlue: "هدف للأزرق!",
+        goalRed: "هدف للخصم!",
+        subPopup: "تم تبديلك",
+        lobbyDefaultBanner: "أنت في غرفة الملابس. اضغط \"اليوم التالي\" للدخول المباشر للملعب أو افتح أي قائمة بالأسفل.",
+        savedFileMsg: "تم إنشاء وتنزيل ملف حفظ التقدم على جهازك بنجاح!"
+      },
+      ku: {
+        dir: "rtl",
+        langName: "کوردی",
+        onboardTitle: "چوونەژوورەوەی یاریزان",
+        onboardSub: "ناوت بنووسە و زمانەکەت هەڵبژێرە بۆ چوونە ناو لۆبی (تەنها یەکجار دەردەکەوێت).",
+        nameLabel: "ناوی یاریزان",
+        namePlaceholder: "ناوت لێرە بنووسە...",
+        chooseLangLabel: "زمانەکەت هەڵبژێرە",
+        enterLobbyBtn: "چوونە ناو لۆبی",
+        nameRequiredErr: "تکایە سەرەتا ناوت بنووسە بۆ چوونەژوورەوە.",
+        player: "یاریزان",
+        club: "یانە",
+        day: "ڕۆژ",
+        week: "هەفتە",
+        stamina: "وزە",
+        money: "باڵانس",
+        salary: "مووچە",
+        power: "هێزی لێدان",
+        skyChance: "ئاسمان",
+        slideLabel: "خلیسکان",
+        ready: "ئامادە",
+        formations: "پلان",
+        vs: "بەرامبەر",
+        lobbyMode: "ژووری جلگۆڕین",
+        trainingMode: "مەشق",
+        streak: "زنجیرە",
+        matchMode: "یاری",
+        blueTeam: "شین",
+        redTeam: "سوور",
+        adTitle: "ڕیکلام و خەڵات",
+        adLimitDone: "سنووری ئەمڕۆ تەواو بوو",
+        adWait: "چاوەڕێ بە",
+        secShort: "چ",
+        nextDay: "ڕۆژی داهاتوو",
+        contracts: "گرێبەستەکان (60 یانە)",
+        salaryBtn: "مووچە",
+        quests: "ئەرکەکان",
+        shop: "فرۆشگا",
+        style: "شێواز",
+        stats: "ئامارەکان",
+        weekReport: "یانەکانی هەفتە",
+        reactions: "کاردانەوەی رکابەر",
+        langBtn: "زمان",
+        saveFileBtn: "پاشەکەوتی فایل",
+        soundOn: "دەنگ: چالاکە",
+        soundOff: "دەنگ: بێدەنگە",
+        reset: "کاروانی نوێ",
+        shoot: "لێدان",
+        slide: "خلیسکان",
+        pass: "پاس",
+        sprint: "ڕاکردن",
+        bicycle: "مەقەس",
+        camera: "کامێرا",
+        weather: "کەشوهەوا",
+        endSession: "کۆتایی کات",
+        subBtn: "گۆڕین",
+        closeToLobby: "گەڕانەوە بۆ ژووری جلگۆڕین",
+        exitBtn: "دەرچوون",
+        goalBlue: "گۆڵ بۆ شین!",
+        goalRed: "گۆڵ بۆ رکابەر!",
+        subPopup: "گۆڕدرایت",
+        lobbyDefaultBanner: "لە ژووری جلگۆڕینیت. \"ڕۆژی داهاتوو\" دابگرە بۆ یاریگا یان لیستێک بکەرەوە.",
+        savedFileMsg: "فایلی پاشەکەوتی پێشکەوتنەکەت لەسەر ئامێرەکەت دروست کرا و داگیرا!"
+      },
+      en: {
+        dir: "ltr",
+        langName: "English",
+        onboardTitle: "Player Sign In",
+        onboardSub: "Enter your name and choose your language to enter the lobby (shown once on first launch).",
+        nameLabel: "Player Name",
+        namePlaceholder: "Enter your name...",
+        chooseLangLabel: "Choose Your Language",
+        enterLobbyBtn: "Enter Lobby",
+        nameRequiredErr: "Please enter your name first to continue.",
+        player: "Player",
+        club: "Club",
+        day: "Day",
+        week: "Week",
+        stamina: "Stamina",
+        money: "Balance",
+        salary: "Salary",
+        power: "Shot Power",
+        skyChance: "Sky",
+        slideLabel: "Slide",
+        ready: "Ready",
+        formations: "Tactics",
+        vs: "vs",
+        lobbyMode: "Dressing Room",
+        trainingMode: "Training",
+        streak: "Streak",
+        matchMode: "Match",
+        blueTeam: "Blue",
+        redTeam: "Red",
+        adTitle: "Ad & Reward",
+        adLimitDone: "Daily limit reached",
+        adWait: "Wait",
+        secShort: "s",
+        nextDay: "Next Day",
+        contracts: "Contracts (60 Clubs)",
+        salaryBtn: "Salary",
+        quests: "Quests",
+        shop: "Shop",
+        style: "Style",
+        stats: "Stats",
+        weekReport: "Weekly Clubs",
+        reactions: "Opponent Quotes",
+        langBtn: "Language",
+        saveFileBtn: "Save File",
+        soundOn: "Sound: ON",
+        soundOff: "Sound: OFF",
+        reset: "New Career",
+        shoot: "SHOOT",
+        slide: "SLIDE",
+        pass: "PASS",
+        sprint: "SPRINT",
+        bicycle: "BICYCLE",
+        camera: "CAM",
+        weather: "WEATHER",
+        endSession: "End Session",
+        subBtn: "Sub",
+        closeToLobby: "Back to Dressing Room",
+        exitBtn: "Exit",
+        goalBlue: "GOAL BLUE!",
+        goalRed: "GOAL OPPONENT!",
+        subPopup: "Substituted",
+        lobbyDefaultBanner: "You are in the dressing room. Press \"Next Day\" to enter the pitch or open any menu below.",
+        savedFileMsg: "Your career save file has been created and downloaded to your device!"
+      }
+    };
+
+    function t(key) {
+      const lang = (state && I18N[state.lang]) ? state.lang : "ar";
+      return (I18N[lang] && I18N[lang][key] !== undefined) ? I18N[lang][key] : I18N.ar[key];
+    }
+
+    const BASE_CLUB_NAMES = [
+      "نادي النهضة المحلي", "سبورتينغ بورتو", "أياكس أمستردام", "بوروسيا دورتموند", "إنتر ميلان",
+      "مانشستر سيتي", "ريال مدريد", "برشلونة", "بايرن ميونخ", "ليفربول",
+      "أرسنال", "تشيلسي", "مانشستر يونايتد", "يوفنتوس", "ميلان",
+      "نابولي", "أتلتيكو مدريد", "إشبيلية", "فالنسيا", "أتلتيك بيلباو",
+      "باريس سان جيرمان", "مارسيليا", "ليون", "موناكو", "ليل",
+      "بنفيكا", "بورتو أطلس", "سلتيك", "رينجرز", "غلطة سراي",
+      "فنربخشة", "بشكتاش", "أندرلخت", "كلوب بروج", "فاينورد",
+      "بي إس في أيندهوفن", "ريد بول سالزبورغ", "بازل", "كوبنهاغن", "شاختار",
+      "دينامو كييف", "ريفر بليت", "بوكا جونيورز", "فلامنغو", "بالميراس",
+      "الهلال", "النصر", "الاتحاد", "الأهلي", "الرجاء الرياضي",
+      "أستون فيلا", "نيوكاسل يونايتد", "توتنهام", "فياريال", "ريال سوسيداد",
+      "لاتسيو", "روما", "أتالانتا", "لايبزيغ", "باير ليفركوزن"
+    ];
+
+    const TEAM_KITS = [
+      { shirt: 0x2563eb, shorts: 0xffffff, sock: 0x2563eb },
+      { shirt: 0x059669, shorts: 0x064e3b, sock: 0x10b981 },
+      { shirt: 0xdc2626, shorts: 0xffffff, sock: 0xdc2626 },
+      { shirt: 0xfacc15, shorts: 0x09090b, sock: 0xfacc15 },
+      { shirt: 0x1d4ed8, shorts: 0x09090b, sock: 0x1d4ed8 },
+      { shirt: 0x38bdf8, shorts: 0xffffff, sock: 0x38bdf8 },
+      { shirt: 0xf8fafc, shorts: 0xe2e8f0, sock: 0xf8fafc },
+      { shirt: 0x991b1b, shorts: 0x1e3a8a, sock: 0x991b1b },
+      { shirt: 0xe11d48, shorts: 0x881337, sock: 0xe11d48 },
+      { shirt: 0xb91c1c, shorts: 0xdc2626, sock: 0xb91c1c }
+    ];
+
+    const CLUBS = BASE_CLUB_NAMES.map((name, idx) => {
+      const minOvr = idx === 0 ? 0 : Math.min(96, 58 + Math.floor((idx * 38) / (BASE_CLUB_NAMES.length - 1)));
+      const salary = 120 + idx * 115;
+      const kit = TEAM_KITS[idx % TEAM_KITS.length];
+      return {
+        id: `club_${idx + 1}`,
+        name,
+        minOvr,
+        salary,
+        kitHex: kit.shirt,
+        shortsHex: kit.shorts,
+        sockHex: kit.sock
+      };
+    });
+
+    const FORMATIONS_10 = [
+      {
+        name: "4-3-3",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: -16, z: 16, role: "MID" }, { x: 0, z: 18, role: "MID" }, { x: 16, z: 16, role: "MID" },
+          { x: -20, z: -12, role: "FWD" }, { x: 20, z: -12, role: "FWD" }, { x: 0, z: -26, role: "FWD" }, { x: -10, z: -22, role: "FWD" }
+        ]
+      },
+      {
+        name: "4-4-2",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: -24, z: 14, role: "MID" }, { x: -8, z: 16, role: "MID" }, { x: 8, z: 16, role: "MID" }, { x: 24, z: 14, role: "MID" },
+          { x: -10, z: -22, role: "FWD" }, { x: 10, z: -22, role: "FWD" }, { x: 0, z: -12, role: "FWD" }
+        ]
+      },
+      {
+        name: "3-5-2",
+        slots: [
+          { x: -15, z: 40, role: "DEF" }, { x: 0, z: 42, role: "DEF" }, { x: 15, z: 40, role: "DEF" },
+          { x: -26, z: 12, role: "MID" }, { x: -12, z: 16, role: "MID" }, { x: 0, z: 12, role: "MID" }, { x: 12, z: 16, role: "MID" }, { x: 26, z: 12, role: "MID" },
+          { x: -10, z: -22, role: "FWD" }, { x: 10, z: -22, role: "FWD" }, { x: 0, z: -10, role: "FWD" }
+        ]
+      },
+      {
+        name: "4-2-3-1",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: -9, z: 24, role: "MID" }, { x: 9, z: 24, role: "MID" },
+          { x: -20, z: 4, role: "MID" }, { x: 0, z: 6, role: "MID" }, { x: 20, z: 4, role: "MID" },
+          { x: 0, z: -24, role: "FWD" }, { x: 10, z: -14, role: "FWD" }
+        ]
+      },
+      {
+        name: "5-3-2",
+        slots: [
+          { x: -28, z: 34, role: "DEF" }, { x: -15, z: 40, role: "DEF" }, { x: 0, z: 42, role: "DEF" }, { x: 15, z: 40, role: "DEF" }, { x: 28, z: 34, role: "DEF" },
+          { x: -14, z: 15, role: "MID" }, { x: 0, z: 16, role: "MID" }, { x: 14, z: 15, role: "MID" },
+          { x: -10, z: -22, role: "FWD" }, { x: 10, z: -22, role: "FWD" }, { x: 0, z: -10, role: "FWD" }
+        ]
+      },
+      {
+        name: "4-1-2-1-2",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: 0, z: 26, role: "MID" }, { x: -15, z: 14, role: "MID" }, { x: 15, z: 14, role: "MID" }, { x: 0, z: 4, role: "MID" },
+          { x: -10, z: -22, role: "FWD" }, { x: 10, z: -22, role: "FWD" }, { x: -16, z: -12, role: "FWD" }
+        ]
+      },
+      {
+        name: "3-4-3",
+        slots: [
+          { x: -15, z: 40, role: "DEF" }, { x: 0, z: 42, role: "DEF" }, { x: 15, z: 40, role: "DEF" },
+          { x: -24, z: 15, role: "MID" }, { x: -8, z: 16, role: "MID" }, { x: 8, z: 16, role: "MID" }, { x: 24, z: 15, role: "MID" },
+          { x: -20, z: -12, role: "FWD" }, { x: 20, z: -12, role: "FWD" }, { x: 0, z: -24, role: "FWD" }, { x: 10, z: -16, role: "FWD" }
+        ]
+      },
+      {
+        name: "4-5-1",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: -26, z: 14, role: "MID" }, { x: -13, z: 16, role: "MID" }, { x: 0, z: 12, role: "MID" }, { x: 13, z: 16, role: "MID" }, { x: 26, z: 14, role: "MID" },
+          { x: 0, z: -24, role: "FWD" }, { x: -10, z: -12, role: "FWD" }
+        ]
+      },
+      {
+        name: "5-4-1",
+        slots: [
+          { x: -28, z: 34, role: "DEF" }, { x: -15, z: 40, role: "DEF" }, { x: 0, z: 42, role: "DEF" }, { x: 15, z: 40, role: "DEF" }, { x: 28, z: 34, role: "DEF" },
+          { x: -22, z: 14, role: "MID" }, { x: -7, z: 16, role: "MID" }, { x: 7, z: 16, role: "MID" }, { x: 22, z: 14, role: "MID" },
+          { x: 0, z: -24, role: "FWD" }, { x: 10, z: -12, role: "FWD" }
+        ]
+      },
+      {
+        name: "4-2-2-2",
+        slots: [
+          { x: -24, z: 38, role: "DEF" }, { x: -8, z: 40, role: "DEF" }, { x: 8, z: 40, role: "DEF" }, { x: 24, z: 38, role: "DEF" },
+          { x: -9, z: 22, role: "MID" }, { x: 9, z: 22, role: "MID" },
+          { x: -15, z: 4, role: "MID" }, { x: 15, z: 4, role: "MID" },
+          { x: -10, z: -22, role: "FWD" }, { x: 10, z: -22, role: "FWD" }, { x: 0, z: -12, role: "FWD" }
+        ]
+      }
+    ];
+
+    const WIN_REACTIONS = [
+      "لم نكن مستعدين بما يكفي اليوم، وسوف نتقدم في المباراة القادمة.",
+      "لقد تفوقتم علينا في التحركات واللمسة الأخيرة، نهنئكم على الفوز.",
+      "أخطأنا في التمركز الدفاعي وسنصحح ذلك في التدريبات القادمة.",
+      "مباراة قوية من جانبكم، لم نتمكن من مجاراة سرعتكم اليوم.",
+      "سنعود أقوى في المواجهة المقبلة بعد تحليل أخطائنا."
+    ];
+
+    const LOSE_REACTIONS = [
+      "أغلقنا المساحات ونجحنا في خطف الفوز أمامكم اليوم.",
+      "ضغطنا العالي أربك بناء اللعب لديكم وحسمنا النتيجة.",
+      "التزمنا بالخطة تماماً وخرجنا بالانتصار المستحق.",
+      "سرعتنا في المرتدات كانت الحاسمة في هذه المباراة.",
+      "دفاعنا صمد أمام محاولاتكم وسجلنا في الوقت المناسب."
+    ];
+
+    const EXTRA_REACTIONS = [
+      "الجماهير في المدرجات كانت عاملاً مؤثراً في حماس اللقاء.",
+      "التمريرات السريعة كسرت خطوطنا في أكثر من لقطة.",
+      "الانزلاقات والالتحامات جعلت المباراة متكافئة في أجزاء كبيرة."
+    ];
+
+    const QUESTS_TEMPLATE = [
+      { id: "q_money_1000", title: "اجمع رصيداً يبلغ $1000 أو أكثر", reward: 300, check: s => s.money >= 1000 },
+      { id: "q_coach_20", title: "نفّذ أوامر المدرب 20 مرة متتالية بدون أخطاء", reward: 500, check: s => s.coachStreak >= 20 },
+      { id: "q_goals_5", title: "سجّل 5 أهداف في مسيرتك", reward: 350, check: s => s.goals >= 5 },
+      { id: "q_goals_15", title: "سجّل 15 هدفاً في مسيرتك", reward: 750, check: s => s.goals >= 15 },
+      { id: "q_ovr_75", title: "ارفع تقييمك (OVR) إلى 75 أو أكثر", reward: 600, check: s => s.ovr >= 75 },
+      { id: "q_passes_10", title: "نفّذ 10 تمريرات في المباريات/التدريب", reward: 300, check: s => s.passes >= 10 },
+      { id: "q_passes_30", title: "نفّذ 30 تمريرة متقنة لزملائك", reward: 550, check: s => s.passes >= 30 },
+      { id: "q_dribbles_10", title: "نفّذ 10 مراوغات ناجحة", reward: 300, check: s => s.dribbles >= 10 },
+      { id: "q_week_2", title: "أكمل أسبوعاً كاملاً (اليوم 8 فأكثر)", reward: 400, check: s => s.day >= 8 },
+      { id: "q_big_club", title: "وقّع عقداً مع نادي يتطلب OVR 76+", reward: 900, check: s => getClubById(s.clubId).minOvr >= 76 }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: "boot_pro", name: "حذاء سرعة ومراوغة (+سرعة)", cost: 250, apply: s => { s.speedBonus = Math.min(0.08, (s.speedBonus || 0) + 0.02); } },
+      { id: "pass_boot", name: "حذاء صانع لعب (+دقة تمرير و XP)", cost: 280, apply: s => { s.passBonus = Math.min(0.25, (s.passBonus || 0) + 0.08); } },
+      { id: "camp_boost", name: "معسكر تقوية خاص (+2 OVR)", cost: 400, apply: s => { s.ovr = Math.min(99, s.ovr + 2); s.peakOvr = Math.max(s.peakOvr, s.ovr); } },
+      { id: "recovery_kit", name: "استشفاء كامل وتجديد طاقة", cost: 120, apply: s => { s.stamina = 100; } }
+    ];
+
+    const KIT_COLORS = [
+      { id: "blue", label: "أزرق ملكي", hex: 0x2563eb },
+      { id: "emerald", label: "أخضر زمردي", hex: 0x059669 },
+      { id: "amber", label: "ذهبي / برتقالي", hex: 0xd97706 },
+      { id: "violet", label: "بنفسجي", hex: 0x7c3aed },
+      { id: "crimson", label: "أحمر قرمزي", hex: 0xe11d48 }
+    ];
+
+    const WEATHER_MODES = [
+      { id: "day", label: "نهار HD صافٍ", bg: 0x38bdf8, fog: 0x93c5fd, sky: 0x60a5fa, sun: 1.75, grassA: 0x22c55e, grassB: 0x15803d },
+      { id: "sunset", label: "غروب ذهبي", bg: 0xf97316, fog: 0xfdba74, sky: 0xfb923c, sun: 1.55, grassA: 0x16a34a, grassB: 0x14532d },
+      { id: "night", label: "ليل كشافات HD", bg: 0x070b14, fog: 0x0f172a, sky: 0x0b1120, sun: 1.85, grassA: 0x15803d, grassB: 0x052e16 }
+    ];
+
+    const CAMERA_PRESETS = [
+      { id: "follow", label: "متابعة 360° (رؤية السماء)", height: 5.0, dist: 8.8 },
+      { id: "tactical", label: "عريضة عالية", height: 11.2, dist: 13.5 },
+      { id: "close", label: "قريبة هجومية", height: 3.6, dist: 6.4 }
+    ];
+
+    const TACTIC_MODES = [
+      { id: "balanced", label: "متوازن وتمريرات سريعة", passRate: 0.78, pressMult: 1.0 },
+      { id: "tiki_taka", label: "تمريرات قصيرة مستمرة", passRate: 0.92, pressMult: 1.08 },
+      { id: "counter", label: "مرتدات خاطفة وضغط", passRate: 0.84, pressMult: 1.18 }
+    ];
+
+    const DNA_SECTORS = [
+      { id: "north", label: "شمال (المرمى)", angle: 0, dx: 0, dz: -24 },
+      { id: "ne", label: "شمال شرق", angle: Math.PI / 4, dx: 22, dz: -22 },
+      { id: "east", label: "يمين / شرق", angle: Math.PI / 2, dx: 26, dz: 0 },
+      { id: "se", label: "جنوب شرق", angle: (Math.PI * 3) / 4, dx: 22, dz: 22 },
+      { id: "south", label: "جنوب (الخلف)", angle: Math.PI, dx: 0, dz: 24 },
+      { id: "sw", label: "جنوب غرب", angle: -(Math.PI * 3) / 4, dx: -22, dz: 22 },
+      { id: "west", label: "يسار / غرب", angle: -Math.PI / 2, dx: -26, dz: 0 },
+      { id: "nw", label: "شمال غرب", angle: -Math.PI / 4, dx: -22, dz: -22 }
+    ];
+
+    const SAVE_KEY = "zanst_career_dna_v5";
+
+    function createDefaultState() {
+      return {
+        playerName: "",
+        onboarded: false,
+        lang: "ar",
+        clubId: "club_1",
+        day: 1,
+        ovr: 62,
+        peakOvr: 62,
+        xp: 0,
+        bestStreak: 0,
+        stamina: 100,
+        money: 400,
+        goals: 0,
+        passes: 0,
+        dribbles: 0,
+        savesWitnessed: 0,
+        dnaChunksLoadedCount: 0,
+        matchesPlayed: 0,
+        coachStreak: 0,
+        speedBonus: 0,
+        passBonus: 0,
+        tacticIdx: 0,
+        dnaEnabled: true,
+        kitHex: 0x2563eb,
+        soundEnabled: true,
+        claimedQuests: [],
+        lastSalaryDay: 0,
+        reactionLog: [],
+        adsWatched: 0,
+        adsToday: 0,
+        adDayStamp: 1
+      };
+    }
+
+    let state = createDefaultState();
+    let adCooldownTimer = 0;
+
+    function syncDailyAdQuota() {
+      if (state.adDayStamp !== state.day) {
+        state.adDayStamp = state.day;
+        state.adsToday = 0;
+      }
+    }
+
+    function getClubById(id) { return CLUBS.find(c => c.id === id) || CLUBS[0]; }
+    function currentClub() { return getClubById(state.clubId); }
+
+    function sanitizeState() {
+      const def = createDefaultState();
+      state.lang = I18N[state.lang] ? state.lang : "ar";
+      state.playerName = typeof state.playerName === "string" ? state.playerName.trim().slice(0, 24) : "";
+      state.onboarded = Boolean(state.onboarded && state.playerName.length > 0);
+      state.clubId = getClubById(state.clubId).id;
+      state.day = Number.isFinite(state.day) && state.day >= 1 ? Math.floor(state.day) : def.day;
+      state.ovr = Number.isFinite(state.ovr) ? Math.min(99, Math.max(55, Math.round(state.ovr))) : def.ovr;
+      state.peakOvr = Number.isFinite(state.peakOvr) ? Math.max(state.ovr, Math.min(99, Math.round(state.peakOvr))) : state.ovr;
+      state.xp = Number.isFinite(state.xp) ? Math.max(0, Math.floor(state.xp)) : 0;
+      state.bestStreak = Number.isFinite(state.bestStreak) ? Math.max(0, Math.floor(state.bestStreak)) : 0;
+      state.stamina = Number.isFinite(state.stamina) ? Math.min(100, Math.max(0, state.stamina)) : def.stamina;
+      state.money = Number.isFinite(state.money) ? Math.max(0, Math.round(state.money)) : def.money;
+      state.goals = Number.isFinite(state.goals) ? Math.max(0, Math.floor(state.goals)) : 0;
+      state.passes = Number.isFinite(state.passes) ? Math.max(0, Math.floor(state.passes)) : 0;
+      state.dribbles = Number.isFinite(state.dribbles) ? Math.max(0, Math.floor(state.dribbles)) : 0;
+      state.savesWitnessed = Number.isFinite(state.savesWitnessed) ? Math.max(0, Math.floor(state.savesWitnessed)) : 0;
+      state.dnaChunksLoadedCount = Number.isFinite(state.dnaChunksLoadedCount) ? Math.max(0, Math.floor(state.dnaChunksLoadedCount)) : 0;
+      state.matchesPlayed = Number.isFinite(state.matchesPlayed) ? Math.max(0, Math.floor(state.matchesPlayed)) : 0;
+      state.coachStreak = Number.isFinite(state.coachStreak) ? Math.max(0, Math.floor(state.coachStreak)) : 0;
+      state.speedBonus = Number.isFinite(state.speedBonus) ? Math.min(0.08, Math.max(0, state.speedBonus)) : 0;
+      state.passBonus = Number.isFinite(state.passBonus) ? Math.min(0.25, Math.max(0, state.passBonus)) : 0;
+      state.tacticIdx = Number.isFinite(state.tacticIdx) ? Math.max(0, Math.min(TACTIC_MODES.length - 1, Math.floor(state.tacticIdx))) : 0;
+      state.dnaEnabled = typeof state.dnaEnabled === "boolean" ? state.dnaEnabled : true;
+      state.kitHex = Number.isFinite(state.kitHex) ? state.kitHex : def.kitHex;
+      state.soundEnabled = typeof state.soundEnabled === "boolean" ? state.soundEnabled : true;
+      if (!Array.isArray(state.claimedQuests)) state.claimedQuests = [];
+      if (!Array.isArray(state.reactionLog)) state.reactionLog = [];
+      state.lastSalaryDay = Number.isFinite(state.lastSalaryDay) ? Math.max(0, Math.floor(state.lastSalaryDay)) : 0;
+      state.adsWatched = Number.isFinite(state.adsWatched) ? Math.max(0, Math.floor(state.adsWatched)) : 0;
+      state.adsToday = Number.isFinite(state.adsToday) ? Math.max(0, Math.floor(state.adsToday)) : 0;
+      state.adDayStamp = Number.isFinite(state.adDayStamp) ? Math.max(1, Math.floor(state.adDayStamp)) : state.day;
+      syncDailyAdQuota();
+    }
+
+    function exportSaveToDeviceFile() {
+      saveGame();
+      try {
+        const safeName = (state.playerName || "player").replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, "_");
+        const payload = JSON.stringify({
+          app: "StrikerCareer3D",
+          version: 5,
+          exportedAt: new Date().toISOString(),
+          data: state
+        }, null, 2);
+        const blob = new Blob([payload], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `career_save_${safeName}_day${state.day}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        playActionSound(480, 740);
+        setBanner(t("savedFileMsg"));
+      } catch (_) {}
+    }
+
+    function addXp(amount) {
+      state.xp += amount;
+      while (state.xp >= 150 && state.ovr < 99) {
+        state.xp -= 150;
+        state.ovr++;
+        state.peakOvr = Math.max(state.peakOvr, state.ovr);
+        showSubCenterPopup(`OVR ${state.ovr}`);
+      }
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) state = { ...createDefaultState(), ...JSON.parse(raw) };
+      } catch (_) {}
+      sanitizeState();
+    }
+
+    function saveGame() {
+      sanitizeState();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function applyLanguageDirectionAndLabels() {
+      const lang = I18N[state.lang] ? state.lang : "ar";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = I18N[lang].dir;
+
+      document.getElementById("onboardTitleText").textContent = t("onboardTitle");
+      document.getElementById("onboardSubText").textContent = t("onboardSub");
+      document.getElementById("onboardNameLabel").textContent = t("nameLabel");
+      document.getElementById("playerNameInput").placeholder = t("namePlaceholder");
+      document.getElementById("onboardLangLabel").textContent = t("chooseLangLabel");
+      document.getElementById("onboardSubmitBtn").textContent = t("enterLobbyBtn");
+      document.getElementById("onboardLangSelect").value = lang;
+
+      document.getElementById("lblPlayer").textContent = t("player");
+      document.getElementById("lblClub").textContent = t("club");
+      document.getElementById("lblDay").textContent = t("day");
+      document.getElementById("lblWeek").textContent = t("week");
+      document.getElementById("lblStamina").textContent = t("stamina");
+      document.getElementById("lblMoney").textContent = t("money");
+      document.getElementById("lblSalary").textContent = t("salary");
+      document.getElementById("adBoxTitle").textContent = t("adTitle");
+
+      document.getElementById("nextDayBtn").textContent = t("nextDay");
+      document.getElementById("openContracts").textContent = t("contracts");
+      document.getElementById("openSalary").textContent = t("salaryBtn");
+      document.getElementById("openQuests").textContent = t("quests");
+      document.getElementById("openShop").textContent = t("shop");
+      document.getElementById("openStyle").textContent = t("style");
+      document.getElementById("openStats").textContent = t("stats");
+      document.getElementById("openWeekReport").textContent = t("weekReport");
+      document.getElementById("openReactions").textContent = t("reactions");
+      document.getElementById("openLangModalBtn").textContent = t("langBtn");
+      document.getElementById("exportSaveFileBtn").textContent = t("saveFileBtn");
+      document.getElementById("resetGame").textContent = t("reset");
+
+      document.getElementById("passBtn").textContent = t("pass");
+      document.getElementById("sprintBtn").textContent = t("sprint");
+      document.getElementById("bicycleBtn").textContent = t("bicycle");
+      document.getElementById("camViewBtn").textContent = t("camera");
+      document.getElementById("weatherBtn").textContent = t("weather");
+      document.getElementById("closeModalBtn").textContent = t("closeToLobby");
+      document.getElementById("exitTopModalBtn").textContent = t("exitBtn");
+    }
+
+    function openOnboardingIfNeeded() {
+      const overlay = document.getElementById("onboardingOverlay");
+      if (!state.onboarded || !state.playerName) {
+        applyLanguageDirectionAndLabels();
+        document.getElementById("playerNameInput").value = state.playerName || "";
+        document.getElementById("onboardErrText").textContent = "";
+        overlay.style.display = "flex";
+        return true;
+      }
+      overlay.style.display = "none";
+      return false;
+    }
+
+    document.getElementById("onboardLangSelect").addEventListener("change", e => {
+      state.lang = I18N[e.target.value] ? e.target.value : "ar";
+      applyLanguageDirectionAndLabels();
+      updateHud();
+    });
+
+    document.getElementById("onboardSubmitBtn").addEventListener("click", () => {
+      const nameVal = document.getElementById("playerNameInput").value.trim();
+      const langVal = document.getElementById("onboardLangSelect").value;
+      if (!nameVal) {
+        document.getElementById("onboardErrText").textContent = t("nameRequiredErr");
+        return;
+      }
+      state.playerName = nameVal.slice(0, 24);
+      state.lang = I18N[langVal] ? langVal : "ar";
+      state.onboarded = true;
+      saveGame();
+      exportSaveToDeviceFile();
+      document.getElementById("onboardingOverlay").style.display = "none";
+      applyLanguageDirectionAndLabels();
+      switchToLobby(t("lobbyDefaultBanner"));
+    });
+
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+
+    function playKickSound(powerRatio = 0.6) {
+      if (!state.soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(145 + powerRatio * 100, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.13);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.004, now + 0.13);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.13);
+      } catch (_) {}
+    }
+
+    function playPostHitSound() {
+      if (!state.soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.14);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.004, now + 0.14);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.14);
+      } catch (_) {}
+    }
+
+    function playActionSound(freqStart = 320, freqEnd = 520) {
+      if (!state.soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + 0.09);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.003, now + 0.09);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.09);
+      } catch (_) {}
+    }
+
+    function playGoalSound() {
+      if (!state.soundEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        [440, 554, 659, 880].forEach((n, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "triangle";
+          const t0 = now + i * 0.08;
+          osc.frequency.setValueAtTime(n, t0);
+          g.gain.setValueAtTime(0.18, t0);
+          g.gain.exponentialRampToValueAtTime(0.003, t0 + 0.16);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(t0); osc.stop(t0 + 0.16);
+        });
+      } catch (_) {}
+    }
+
+    const fallbackCanvas = document.createElement("canvas");
+    fallbackCanvas.width = Math.max(1, window.innerWidth);
+    fallbackCanvas.height = Math.max(1, window.innerHeight);
+    fallbackCanvas.style.position = "fixed";
+    fallbackCanvas.style.inset = "0";
+    fallbackCanvas.style.zIndex = "1";
+    const fbCtx = !HAS_THREE ? fallbackCanvas.getContext("2d") : null;
+    if (!HAS_THREE) document.body.appendChild(fallbackCanvas);
+
+    let scene = null, camera = null, renderer = null, hemiLight = null, sunLight = null, fillLight = null, worldGroup = null;
+    const cloudMeshes = [];
+    const floodlightBeams = [];
+    const animatedFans = [];
+    const standFlags = [];
+    const pitchStripeMeshes = [];
+    let activeDnaLabel = "شمال";
+    let predictedDnaLabel = "شمال شرق";
+    let lastYawForDirection = 0;
+    let lookTurnSign = 1;
+    let skyDomeMesh = null;
+    let weatherIdx = 0;
+    let camPresetIdx = 0;
+
+    if (HAS_THREE) {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0c1322);
+      scene.fog = new THREE.FogExp2(0x0c1322, 0.0009);
+
+      camera = new THREE.PerspectiveCamera(66, Math.max(1, window.innerWidth) / Math.max(1, window.innerHeight), 0.2, 340);
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      } catch (_) {
+        renderer = new THREE.WebGLRenderer({ antialias: false });
+      }
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      try {
+        renderer.shadowMap.enabled = false;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+      } catch (_) {}
+      renderer.domElement.style.position = "fixed";
+      renderer.domElement.style.inset = "0";
+      renderer.domElement.style.zIndex = "1";
+      document.body.appendChild(renderer.domElement);
+
+      hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.8);
+      scene.add(hemiLight);
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.75);
+      sunLight.position.set(38, 68, 36);
+      scene.add(sunLight);
+      fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+      fillLight.position.set(-34, 32, -28);
+      scene.add(fillLight);
+
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+    }
+
+    function disposeObjectTree(obj) {
+      if (!HAS_THREE || !obj) return;
+      obj.traverse(child => {
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+          if (Array.isArray(child.material)) child.material.forEach(m => m.dispose());
+          else child.material.dispose();
+        }
+      });
+    }
+
+    function clearWorld() {
+      cloudMeshes.length = 0;
+      floodlightBeams.length = 0;
+      animatedFans.length = 0;
+      standFlags.length = 0;
+      pitchStripeMeshes.length = 0;
+      skyDomeMesh = null;
+      if (!HAS_THREE || !worldGroup) return;
+      while (worldGroup.children.length > 0) {
+        const child = worldGroup.children[0];
+        worldGroup.remove(child);
+        disposeObjectTree(child);
+      }
+    }
+
+    function updateDnaStreaming() {
+      if (mode !== "training" && mode !== "match") return;
+      const deltaYaw = camYaw - lastYawForDirection;
+      if (Math.abs(deltaYaw) > 0.002) {
+        lookTurnSign = deltaYaw < 0 ? 1 : -1;
+        lastYawForDirection = camYaw;
+      }
+      const normYaw = ((camYaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const sectorIndex = Math.round(normYaw / (Math.PI / 4)) % DNA_SECTORS.length;
+      const currentSector = DNA_SECTORS[sectorIndex];
+      const nextIndex = (sectorIndex + lookTurnSign + DNA_SECTORS.length) % DNA_SECTORS.length;
+      const predictedSector = DNA_SECTORS[nextIndex];
+      activeDnaLabel = currentSector.label;
+      predictedDnaLabel = predictedSector.label;
+      state.dnaChunksLoadedCount++;
+    }
+
+    function formatClock(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function drawRoundedBox(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function createBlackTextSprite(text) {
+      if (!HAS_THREE) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 92;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+      drawRoundedBox(ctx, 10, 12, canvas.width - 20, canvas.height - 24, 16);
+      ctx.fill();
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#09090b";
+      ctx.stroke();
+
+      ctx.fillStyle = "#000000";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(5.0, 1.25, 1);
+      sprite.position.set(0, 2.55, 0);
+      return sprite;
+    }
+
+    function createWoodFloorTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#3b2314";
+      ctx.fillRect(0, 0, 256, 256);
+      const planks = 10;
+      const plankH = 256 / planks;
+      for (let i = 0; i < planks; i++) {
+        const y = i * plankH;
+        ctx.fillStyle = i % 2 === 0 ? "#4a2c18" : "#3f2514";
+        ctx.fillRect(0, y + 1, 256, plankH - 2);
+        ctx.fillStyle = "#24140b";
+        ctx.fillRect(0, y, 256, 2);
+        const jointX = ((i * 87) % 180) + 38;
+        ctx.fillRect(jointX, y, 2, plankH);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 5);
+      return tex;
+    }
+
+    function createWallJersey(shirtHex, trimHex = 0xf8fafc, numberLabel = "7") {
+      const jersey = new THREE.Group();
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: trimHex, roughness: 0.45 });
+      const hangerMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.7, roughness: 0.3 });
+
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.035, 0.035), hangerMat);
+      bar.position.set(0, 0.78, 0);
+
+      const chest = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.96, 0.12), shirtMat);
+      chest.position.set(0, 0.24, 0);
+
+      const leftSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.11), shirtMat);
+      leftSleeve.position.set(-0.56, 0.54, 0);
+      leftSleeve.rotation.z = 0.45;
+
+      const rightSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.11), shirtMat);
+      rightSleeve.position.set(0.56, 0.54, 0);
+      rightSleeve.rotation.z = -0.45;
+
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.14), trimMat);
+      collar.position.set(0, 0.72, 0);
+
+      jersey.add(bar, chest, leftSleeve, rightSleeve, collar);
+
+      if (numberLabel) {
+        const c = document.createElement("canvas");
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext("2d");
+        ctx.clearRect(0, 0, 64, 64);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 36px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(numberLabel, 32, 34);
+        const tex = new THREE.CanvasTexture(c);
+        const numPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.42, 0.42),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+        );
+        numPlane.position.set(0, 0.28, 0.066);
+        jersey.add(numPlane);
+      }
+
+      return jersey;
+    }
+
+    function buildEnhancedDressingRoom() {
+      if (!HAS_THREE || !worldGroup) return;
+      scene.background = new THREE.Color(0x0b1220);
+      scene.fog = new THREE.FogExp2(0x0b1220, 0.01);
+      if (hemiLight) hemiLight.intensity = 1.9;
+      if (sunLight) { sunLight.intensity = 1.9; sunLight.position.set(4, 9, 5); }
+      if (fillLight) { fillLight.intensity = 0.85; fillLight.position.set(-5, 6, -4); }
+
+      const roomW = 16;
+      const roomD = 16;
+      const roomH = 6.2;
+
+      const floorTex = createWoodFloorTexture();
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(roomW, roomD),
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.65 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      worldGroup.add(floor);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x162236, roughness: 0.7 });
+      const wainscotMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+      const trimGoldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(roomW, roomH, 0.3), wallMat);
+      backWall.position.set(0, roomH / 2, -roomD / 2);
+
+      const backDado = new THREE.Mesh(new THREE.BoxGeometry(roomW, 1.3, 0.36), wainscotMat);
+      backDado.position.set(0, 0.65, -roomD / 2);
+
+      const backTrim = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.08, 0.4), trimGoldMat);
+      backTrim.position.set(0, 1.32, -roomD / 2);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, roomH, roomD), wallMat);
+      leftWall.position.set(-roomW / 2, roomH / 2, 0);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, roomH, roomD), wallMat);
+      rightWall.position.set(roomW / 2, roomH / 2, 0);
+
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(roomW, roomD),
+        new THREE.MeshStandardMaterial({ color: 0x0b101b, roughness: 0.85 })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = roomH;
+
+      worldGroup.add(backWall, backDado, backTrim, leftWall, rightWall, ceiling);
+
+      [-4.2, 0, 4.2].forEach(lx => {
+        const lightBar = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.12, 0.45),
+          new THREE.MeshBasicMaterial({ color: 0xf0f9ff })
+        );
+        lightBar.position.set(lx, roomH - 0.15, -1.5);
+        worldGroup.add(lightBar);
+      });
+
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 });
+      const wallRail = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.07, 0.07), railMat);
+      wallRail.position.set(0, 3.85, -roomD / 2 + 0.35);
+      worldGroup.add(wallRail);
+
+      const activeClub = currentClub();
+      const wallKitsSpec = [
+        { x: -4.2, shirt: activeClub.kitHex || state.kitHex, trim: 0xfacc15, num: "7" },
+        { x: -2.1, shirt: 0xdc2626, trim: 0xffffff, num: "9" },
+        { x: 0.0, shirt: 0x059669, trim: 0xfef08a, num: "10" },
+        { x: 2.1, shirt: 0xf8fafc, trim: 0x1d4ed8, num: "11" },
+        { x: 4.2, shirt: 0x7c3aed, trim: 0xfbbf24, num: "23" }
+      ];
+
+      wallKitsSpec.forEach(item => {
+        const jersey = createWallJersey(item.shirt, item.trim, item.num);
+        jersey.position.set(item.x, 2.75, -roomD / 2 + 0.35);
+        worldGroup.add(jersey);
+      });
+
+      const blackSeatMat = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.55 });
+      const blackLegMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 });
+
+      const benchLen = 8.4;
+      const benchSeatH = 0.52;
+      const benchSeatD = 0.68;
+      const benchZ = -roomD / 2 + 0.15 + benchSeatD / 2;
+
+      const benchSeat = new THREE.Mesh(
+        new THREE.BoxGeometry(benchLen, 0.11, benchSeatD),
+        blackSeatMat
+      );
+      benchSeat.position.set(0, benchSeatH, benchZ);
+      worldGroup.add(benchSeat);
+
+      [-3.8, -1.3, 1.3, 3.8].forEach(lx => {
+        const leg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, benchSeatH - 0.04, benchSeatD - 0.08),
+          blackLegMat
+        );
+        leg.position.set(lx, (benchSeatH - 0.04) / 2, benchZ);
+        worldGroup.add(leg);
+      });
+
+      const playerLabel = state.playerName ? `${state.playerName} | ` : "";
+      const clubBanner = createBlackTextSprite(`${playerLabel}${activeClub.name} | OVR ${state.ovr}`);
+      if (clubBanner) {
+        clubBanner.position.set(0, 4.78, -roomD / 2 + 0.45);
+        clubBanner.scale.set(6.2, 1.45, 1);
+        worldGroup.add(clubBanner);
+      }
+
+      if (camera) {
+        camera.position.set(0, 2.35, 4.6);
+        camera.lookAt(0, 2.1, -roomD / 2 + 0.5);
+      }
+    }
+
+    function createFallbackPlayer(x = 0, z = 0, shirtHex = 0x2563eb, extra = {}) {
+      return {
+        position: {
+          x, y: 0, z,
+          set(nx, ny, nz) { this.x = nx; this.y = ny; this.z = nz; },
+          distanceTo(o) { return Math.hypot(this.x - o.x, this.z - o.z); },
+          clone() { return { x: this.x, y: this.y, z: this.z, add(v) { return { x: this.x + v.x, y: this.y + v.y, z: this.z + v.z }; } }; }
+        },
+        rotation: { x: 0, y: 0, z: 0 },
+        shirtHex,
+        userData: {
+          ...extra,
+          parts: {
+            shootAnim: 0, dribbleAnim: 0, slideAnim: 0, jumpAnim: 0, celebrateAnim: 0,
+            diveSide: 0, reachArm: 0, shoulderTouchAnim: 0
+          }
+        },
+        add() {},
+        remove() {}
+      };
+    }
+
+    function buildAnimatedPlayer(shirtHex, shortsHex, isKeeper = false, sockHex = null) {
+      if (!HAS_THREE) return createFallbackPlayer(0, 0, shirtHex);
+      const g = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.55 });
+      const shortsMat = new THREE.MeshStandardMaterial({ color: shortsHex, roughness: 0.6 });
+      const sockMat = new THREE.MeshStandardMaterial({ color: sockHex || shirtHex, roughness: 0.6 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: isKeeper ? 0xfacc15 : 0x09090b, roughness: 0.45 });
+
+      const bodyPivot = new THREE.Group();
+      if (isKeeper) bodyPivot.scale.set(1.06, 1.14, 1.04);
+      g.add(bodyPivot);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.42), skinMat);
+      head.position.set(0, 1.68, 0.02);
+
+      const capOrHair = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.16, 0.45),
+        isKeeper ? shirtMat : hairMat
+      );
+      capOrHair.position.set(0, 1.9, 0);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.74, 0.36), shirtMat);
+      torso.position.set(0, 1.05, 0);
+
+      const armLen = isKeeper ? 0.58 : 0.5;
+      const leftArmPivot = new THREE.Group();
+      leftArmPivot.position.set(-0.44, 1.32, 0);
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.15, armLen, 0.15), skinMat);
+      leftArm.position.set(0, -armLen / 2, 0);
+      leftArmPivot.add(leftArm);
+
+      const rightArmPivot = new THREE.Group();
+      rightArmPivot.position.set(0.44, 1.32, 0);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.15, armLen, 0.15), skinMat);
+      rightArm.position.set(0, -armLen / 2, 0);
+      rightArmPivot.add(rightArm);
+
+      if (isKeeper) {
+        const gloveMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 });
+        const lGlove = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.22), gloveMat);
+        lGlove.position.set(0, -armLen, 0.02);
+        leftArmPivot.add(lGlove);
+
+        const rGlove = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.22), gloveMat);
+        rGlove.position.set(0, -armLen, 0.02);
+        rightArmPivot.add(rGlove);
+      }
+
+      const leftLegPivot = new THREE.Group();
+      leftLegPivot.position.set(-0.17, 0.66, 0);
+      const leftShorts = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.24), shortsMat);
+      leftShorts.position.set(0, -0.11, 0);
+      const leftSock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.2), sockMat);
+      leftSock.position.set(0, -0.38, 0);
+      const leftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.34), bootMat);
+      leftShoe.position.set(0, -0.56, 0.05);
+      leftLegPivot.add(leftShorts, leftSock, leftShoe);
+
+      const rightLegPivot = new THREE.Group();
+      rightLegPivot.position.set(0.17, 0.66, 0);
+      const rightShorts = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.24), shortsMat);
+      rightShorts.position.set(0, -0.11, 0);
+      const rightSock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.2), sockMat);
+      rightSock.position.set(0, -0.38, 0);
+      const rightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.34), bootMat);
+      rightShoe.position.set(0, -0.56, 0.05);
+      rightLegPivot.add(rightShorts, rightSock, rightShoe);
+
+      bodyPivot.add(head, capOrHair, torso, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot);
+
+      g.userData.parts = {
+        bodyPivot,
+        leftLeg: leftLegPivot,
+        rightLeg: rightLegPivot,
+        leftArm: leftArmPivot,
+        rightArm: rightArmPivot,
+        stride: 0,
+        shootAnim: 0,
+        dribbleAnim: 0,
+        slideAnim: 0,
+        jumpAnim: 0,
+        celebrateAnim: 0,
+        diveSide: 0,
+        reachArm: 0,
+        shoulderTouchAnim: 0,
+        isKeeper
+      };
+      return g;
+    }
+
+    function animateLimbs(playerGroup, movingSpeed, dt, isSprinting = false) {
+      if (!HAS_THREE) return;
+      const p = playerGroup && playerGroup.userData && playerGroup.userData.parts;
+      if (!p) return;
+
+      if (p.shootAnim > 0) p.shootAnim = Math.max(0, p.shootAnim - dt * 3.8);
+      if (p.dribbleAnim > 0) p.dribbleAnim = Math.max(0, p.dribbleAnim - dt * 3.2);
+      if (p.slideAnim > 0) p.slideAnim = Math.max(0, p.slideAnim - dt * 2.2);
+      if (p.jumpAnim > 0) p.jumpAnim = Math.max(0, p.jumpAnim - dt * 2.2);
+      if (p.celebrateAnim > 0) p.celebrateAnim = Math.max(0, p.celebrateAnim - dt * 1.4);
+      if (p.reachArm > 0) p.reachArm = Math.max(0, p.reachArm - dt * 2.5);
+      if (p.shoulderTouchAnim > 0) p.shoulderTouchAnim = Math.max(0, p.shoulderTouchAnim - dt * 2.4);
+
+      if (movingSpeed > 0.05 && p.slideAnim <= 0) {
+        const cadence = isSprinting ? 1.6 : 1.2;
+        p.stride += movingSpeed * dt * cadence;
+
+        const phase = p.stride;
+        const swingAmp = isSprinting ? 0.98 : 0.74;
+        const kneeLift = Math.max(0, Math.sin(phase)) * (isSprinting ? 0.34 : 0.2);
+
+        p.leftLeg.rotation.x = Math.sin(phase) * swingAmp;
+        p.rightLeg.rotation.x = Math.sin(phase + Math.PI) * swingAmp;
+
+        p.leftArm.rotation.x = Math.sin(phase + Math.PI) * (swingAmp * 0.85) - 0.15;
+        p.rightArm.rotation.x = Math.sin(phase) * (swingAmp * 0.85) - 0.15;
+
+        const bob = Math.abs(Math.cos(phase)) * (isSprinting ? 0.12 : 0.06) + kneeLift * 0.15;
+        p.bodyPivot.position.y = bob;
+        p.bodyPivot.rotation.x = isSprinting ? 0.24 : 0.08;
+        p.bodyPivot.rotation.z = Math.sin(phase) * (isSprinting ? 0.075 : 0.035);
+      } else if (p.slideAnim <= 0 && p.celebrateAnim <= 0 && p.jumpAnim <= 0) {
+        p.leftLeg.rotation.x *= 0.75;
+        p.rightLeg.rotation.x *= 0.75;
+        p.leftArm.rotation.x *= 0.75;
+        p.rightArm.rotation.x *= 0.75;
+        p.leftArm.rotation.z *= 0.75;
+        p.rightArm.rotation.z *= 0.75;
+        p.bodyPivot.position.y *= 0.75;
+        p.bodyPivot.rotation.z *= 0.75;
+        if (p.shootAnim <= 0) p.bodyPivot.rotation.x *= 0.75;
+      }
+
+      if (p.shoulderTouchAnim > 0) {
+        const tWave = Math.sin(p.shoulderTouchAnim * Math.PI);
+        p.rightArm.rotation.x = -1.25 * tWave;
+        p.rightArm.rotation.z = -0.35 * tWave;
+      }
+
+      if (p.isKeeper && (p.jumpAnim > 0 || p.reachArm > 0)) {
+        const kWave = Math.sin(Math.max(p.jumpAnim, p.reachArm) * Math.PI);
+        const side = p.diveSide || 1;
+        p.bodyPivot.position.y = kWave * 0.68;
+        p.bodyPivot.rotation.z = -side * kWave * 0.65;
+        p.leftArm.rotation.z = side * (0.4 + kWave * 0.85);
+        p.rightArm.rotation.z = side * (0.4 + kWave * 0.85);
+        p.leftArm.rotation.x = -0.55 * kWave;
+        p.rightArm.rotation.x = -0.55 * kWave;
+        p.rightLeg.rotation.z = -side * kWave * 0.45;
+      }
+
+      if (p.shootAnim > 0) {
+        const s = Math.sin(p.shootAnim * Math.PI);
+        p.rightLeg.rotation.x = -s * 1.35;
+        p.leftArm.rotation.x = s * 0.7;
+        p.bodyPivot.rotation.x = s * 0.2;
+      }
+
+      if (p.dribbleAnim > 0) {
+        const d = 1 - p.dribbleAnim;
+        p.bodyPivot.rotation.y = Math.sin(d * Math.PI * 3) * 0.78;
+        p.rightLeg.rotation.x = Math.sin(d * Math.PI * 4) * 0.95;
+        p.leftLeg.rotation.x = -Math.sin(d * Math.PI * 4) * 0.95;
+      } else if (p.slideAnim <= 0) {
+        p.bodyPivot.rotation.y *= 0.75;
+      }
+
+      if (p.slideAnim > 0) {
+        const sl = Math.sin(p.slideAnim * Math.PI);
+        p.bodyPivot.position.y = -sl * 0.42;
+        p.bodyPivot.rotation.x = -sl * 1.15;
+        p.rightLeg.rotation.x = sl * 1.1;
+        p.leftLeg.rotation.x = sl * 0.45;
+      } else if (p.celebrateAnim > 0) {
+        const cel = Math.sin(p.celebrateAnim * Math.PI * 3);
+        p.bodyPivot.position.y = Math.max(0, cel * 0.48);
+        p.leftArm.rotation.x = -2.45;
+        p.rightArm.rotation.x = -2.45;
+      }
+    }
+
+    const PITCH_HALF_W = 46;
+    const PITCH_HALF_L = 62;
+    const GOAL_Z = 56;
+    const GOAL_HALF_W = 5.3;
+    const GOAL_HEIGHT = 4.1;
+
+    function buildCornerFlag(x, z, flagColor = 0xfacc15, poleH = 2.3) {
+      if (!HAS_THREE) return null;
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, poleH, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+      );
+      pole.position.y = poleH / 2;
+      const cloth = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.42, 0.05),
+        new THREE.MeshBasicMaterial({ color: flagColor })
+      );
+      cloth.position.set(0.4, poleH - 0.24, 0);
+      g.add(pole, cloth);
+      g.position.set(x, 0, z);
+      return { group: g, cloth };
+    }
+
+    function applyWeatherToScene() {
+      if (!HAS_THREE || !scene) return;
+      const w = WEATHER_MODES[weatherIdx % WEATHER_MODES.length];
+      scene.background = new THREE.Color(w.bg);
+      scene.fog = new THREE.FogExp2(w.fog, 0.0009);
+      if (sunLight) sunLight.intensity = w.sun;
+      if (skyDomeMesh && skyDomeMesh.material) skyDomeMesh.material.color.setHex(w.sky);
+      const isNight = w.id === "night";
+      floodlightBeams.forEach(b => { b.visible = isNight; });
+      pitchStripeMeshes.forEach((st, idx) => {
+        if (st.material) st.material.color.setHex(idx % 2 === 0 ? w.grassA : w.grassB);
+      });
+    }
+
+    function buildStadiumEnvironment() {
+      if (!HAS_THREE || !worldGroup) return;
+      const w = WEATHER_MODES[weatherIdx % WEATHER_MODES.length];
+      scene.background = new THREE.Color(w.bg);
+      scene.fog = new THREE.FogExp2(w.fog, 0.0009);
+      sunLight.intensity = w.sun;
+
+      skyDomeMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(360, 220, 360),
+        new THREE.MeshBasicMaterial({ color: w.sky, side: THREE.BackSide })
+      );
+      worldGroup.add(skyDomeMesh);
+
+      const sunDisc = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      sunDisc.position.set(45, 76, -85);
+      worldGroup.add(sunDisc);
+
+      const towerPositions = [
+        [-PITCH_HALF_W - 8, -PITCH_HALF_L - 6],
+        [PITCH_HALF_W + 8, -PITCH_HALF_L - 6],
+        [-PITCH_HALF_W - 8, PITCH_HALF_L + 6],
+        [PITCH_HALF_W + 8, PITCH_HALF_L + 6]
+      ];
+      towerPositions.forEach(([tx, tz]) => {
+        const pole = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 24, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        );
+        pole.position.set(tx, 12, tz);
+        const lampHead = new THREE.Mesh(
+          new THREE.BoxGeometry(3.6, 1.6, 1.6),
+          new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+        );
+        lampHead.position.set(tx, 24.4, tz);
+        worldGroup.add(pole, lampHead);
+      });
+
+      for (let i = 0; i < 6; i++) {
+        const cloud = new THREE.Mesh(
+          new THREE.BoxGeometry(10.5, 3.2, 6.2),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        const angle = (i / 6) * Math.PI * 2;
+        const radius = 52 + (i % 3) * 22;
+        cloud.position.set(Math.cos(angle) * radius, 29 + (i % 3) * 6, Math.sin(angle) * radius);
+        worldGroup.add(cloud);
+        cloudMeshes.push({ mesh: cloud, speed: 1.4 + (i % 3) * 0.6 });
+      }
+
+      const pitchW = PITCH_HALF_W * 2;
+      const pitchL = PITCH_HALF_L * 2;
+
+      const surround = new THREE.Mesh(
+        new THREE.PlaneGeometry(240, 260),
+        new THREE.MeshStandardMaterial({ color: 0x0f3f22, roughness: 0.9 })
+      );
+      surround.rotation.x = -Math.PI / 2;
+      surround.position.y = -0.04;
+      worldGroup.add(surround);
+
+      const stripeCount = 12;
+      const stripeL = pitchL / stripeCount;
+      for (let i = 0; i < stripeCount; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.PlaneGeometry(pitchW, stripeL),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? w.grassA : w.grassB, roughness: 0.85 })
+        );
+        stripe.rotation.x = -Math.PI / 2;
+        stripe.position.set(0, 0, -PITCH_HALF_L + stripeL * (i + 0.5));
+        worldGroup.add(stripe);
+        pitchStripeMeshes.push(stripe);
+      }
+
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const touch1 = new THREE.Mesh(new THREE.PlaneGeometry(0.48, pitchL), lineMat);
+      touch1.rotation.x = -Math.PI / 2; touch1.position.set(-PITCH_HALF_W, 0.015, 0);
+      const touch2 = new THREE.Mesh(new THREE.PlaneGeometry(0.48, pitchL), lineMat);
+      touch2.rotation.x = -Math.PI / 2; touch2.position.set(PITCH_HALF_W, 0.015, 0);
+      const end1 = new THREE.Mesh(new THREE.PlaneGeometry(pitchW, 0.48), lineMat);
+      end1.rotation.x = -Math.PI / 2; end1.position.set(0, 0.015, -PITCH_HALF_L);
+      const end2 = new THREE.Mesh(new THREE.PlaneGeometry(pitchW, 0.48), lineMat);
+      end2.rotation.x = -Math.PI / 2; end2.position.set(0, 0.015, PITCH_HALF_L);
+
+      const midLine = new THREE.Mesh(new THREE.PlaneGeometry(pitchW, 0.48), lineMat);
+      midLine.rotation.x = -Math.PI / 2; midLine.position.set(0, 0.015, 0);
+
+      const boxW = 36; const boxD = 20;
+      const northBoxLine = new THREE.Mesh(new THREE.PlaneGeometry(boxW, 0.4), lineMat);
+      northBoxLine.rotation.x = -Math.PI / 2; northBoxLine.position.set(0, 0.015, -PITCH_HALF_L + boxD);
+      const northBoxLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.4, boxD), lineMat);
+      northBoxLeft.rotation.x = -Math.PI / 2; northBoxLeft.position.set(-boxW / 2, 0.015, -PITCH_HALF_L + boxD / 2);
+      const northBoxRight = new THREE.Mesh(new THREE.PlaneGeometry(0.4, boxD), lineMat);
+      northBoxRight.rotation.x = -Math.PI / 2; northBoxRight.position.set(boxW / 2, 0.015, -PITCH_HALF_L + boxD / 2);
+
+      const southBoxLine = new THREE.Mesh(new THREE.PlaneGeometry(boxW, 0.4), lineMat);
+      southBoxLine.rotation.x = -Math.PI / 2; southBoxLine.position.set(0, 0.015, PITCH_HALF_L - boxD);
+      const southBoxLeft = new THREE.Mesh(new THREE.PlaneGeometry(0.4, boxD), lineMat);
+      southBoxLeft.rotation.x = -Math.PI / 2; southBoxLeft.position.set(-boxW / 2, 0.015, PITCH_HALF_L - boxD / 2);
+      const southBoxRight = new THREE.Mesh(new THREE.PlaneGeometry(0.4, boxD), lineMat);
+      southBoxRight.rotation.x = -Math.PI / 2; southBoxRight.position.set(boxW / 2, 0.015, PITCH_HALF_L - boxD / 2);
+
+      worldGroup.add(
+        touch1, touch2, end1, end2, midLine,
+        northBoxLine, northBoxLeft, northBoxRight,
+        southBoxLine, southBoxLeft, southBoxRight
+      );
+
+      // أعلام الأركان والخطوط في الملعب
+      const flagSpecs = [
+        [-PITCH_HALF_W, -PITCH_HALF_L, 0xfacc15],
+        [PITCH_HALF_W, -PITCH_HALF_L, 0xfacc15],
+        [-PITCH_HALF_W, PITCH_HALF_L, 0xfacc15],
+        [PITCH_HALF_W, PITCH_HALF_L, 0xfacc15],
+        [-PITCH_HALF_W, 0, 0x38bdf8],
+        [PITCH_HALF_W, 0, 0x38bdf8]
+      ];
+      flagSpecs.forEach(([fx, fz, fcol]) => {
+        const fl = buildCornerFlag(fx, fz, fcol, 2.3);
+        if (fl && fl.group) worldGroup.add(fl.group);
+      });
+
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+      const tierMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const crowdColors = [0xf8fafc, 0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xf97316, 0xa855f7];
+      const standFlagColors = [0xef4444, 0x3b82f6, 0xfacc15, 0x10b981, 0xf97316];
+
+      [-1, 1].forEach(side => {
+        const sx = side * (PITCH_HALF_W + 10);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(12, 8.5, pitchL + 14), standMat);
+        base.position.set(sx, 4.25, 0);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(8, 5.5, pitchL + 10), tierMat);
+        upper.position.set(sx + side * 2, 10.6, 0);
+        worldGroup.add(base, upper);
+
+        // أعلام ترفرف فوق المدرجات
+        for (let z = -PITCH_HALF_L + 6; z <= PITCH_HALF_L - 6; z += 24) {
+          const idxColor = Math.abs(Math.floor(z / 24)) % standFlagColors.length;
+          const sFlag = buildCornerFlag(sx + side * 2, 13.35, standFlagColors[idxColor], 2.8);
+          if (sFlag && sFlag.group) {
+            sFlag.group.position.set(sx + side * 2, 13.35, z);
+            worldGroup.add(sFlag.group);
+            standFlags.push({ cloth: sFlag.cloth, phase: z * 0.35 });
+          }
+        }
+
+        for (let z = -PITCH_HALF_L + 4; z <= PITCH_HALF_L - 4; z += 11) {
+          const fan = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 1.05, 0.95),
+            new THREE.MeshBasicMaterial({ color: crowdColors[Math.abs(Math.floor(z)) % crowdColors.length] })
+          );
+          const baseY = 9.0;
+          fan.position.set(sx - side * 2.2, baseY, z);
+          worldGroup.add(fan);
+          animatedFans.push({ mesh: fan, baseY, phase: z * 0.4 });
+        }
+      });
+
+      const rightCoach = buildAnimatedPlayer(0xf97316, 0x111827);
+      rightCoach.position.set(PITCH_HALF_W + 2.3, 0, 0);
+      rightCoach.rotation.y = -Math.PI / 2;
+      worldGroup.add(rightCoach);
+
+      const leftCoach = buildAnimatedPlayer(0x0ea5e9, 0x111827);
+      leftCoach.position.set(-(PITCH_HALF_W + 2.3), 0, 0);
+      leftCoach.rotation.y = Math.PI / 2;
+      worldGroup.add(leftCoach);
+    }
+
+    function buildGoal(zPos, faceSign) {
+      if (!HAS_THREE) return null;
+      const g = new THREE.Group();
+      const postMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+      const width = GOAL_HALF_W * 2; const height = GOAL_HEIGHT; const depth = 2.6;
+
+      const lp = new THREE.Mesh(new THREE.BoxGeometry(0.28, height, 0.28), postMat);
+      lp.position.set(-width / 2, height / 2, zPos);
+      const rp = new THREE.Mesh(new THREE.BoxGeometry(0.28, height, 0.28), postMat);
+      rp.position.set(width / 2, height / 2, zPos);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(width + 0.28, 0.28, 0.28), postMat);
+      bar.position.set(0, height, zPos);
+      const net = new THREE.Mesh(
+        new THREE.BoxGeometry(width, height, depth),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.32 })
+      );
+      net.position.set(0, height / 2, zPos + faceSign * (depth / 2));
+      g.add(lp, rp, bar, net);
+      return g;
+    }
+
+    let mode = "lobby";
+    let isEndingMatch = false;
+    let userModel = null;
+    let aimArrow = null;
+    let ballMesh = null;
+    let carrierRing = null;
+    let ballVel = { x: 0, y: 0, z: 0 };
+    let ballSpinX = 0;
+    let ballFlying = false;
+    let ballCarrier = null;
+    let lastShooter = null;
+    let prevBallPos = { x: 0, y: 0.38, z: 0 };
+    let pickupLockTimer = 0;
+    let goalPauseTimer = 0;
+    let goalStreak = 0;
+    let matchGoalScored = false;
+    let pendingCorner = null;
+    let setPieceState = null;
+    let foulCooldown = 0;
+
+    let blueFormation = FORMATIONS_10[0];
+    let redFormation = FORMATIONS_10[1];
+
+    let camYaw = 0;
+    let camPitch = 0.22;
+    let aimOffset = { x: 0, y: 0 };
+    let shotPowerVal = 50;
+
+    let sprintHeld = false;
+    let lastSprintTapTime = 0;
+    let dribbleBoost = 0;
+    let dribbleCooldown = 0;
+    let slideTimer = 0;
+    let slideCooldown = 0;
+    let blueTeamSlideCd = 0;
+    let redTeamSlideCd = 0;
+
+    let coachMesh = null;
+    let coachSpeechSprite = null;
+
+    const coachCommands = [
+      { text: "أمر المدرب: تحرك للأمام", dir: "up" },
+      { text: "أمر المدرب: تحرك لليسار", dir: "left" },
+      { text: "أمر المدرب: تحرك لليمين", dir: "right" },
+      { text: "أمر المدرب: اركض أو راوغ أو انزلق أو مرّر أو سدّد!", dir: "action" }
+    ];
+    let currentCoachCmd = coachCommands[0];
+
+    const bluePlayers = [];
+    const redPlayers = [];
+    let blueKeeper = null;
+    let redKeeper = null;
+    let redKeeperJumpCd = 0;
+    let blueKeeperJumpCd = 0;
+
+    let matchScoreBlue = 0;
+    let matchScoreRed = 0;
+    let matchTimer = MATCH_DURATION_SEC;
+    let secAccumulator = 0;
+    let popupTimeoutId = null;
+    let subPopupTimeoutId = null;
+
+    function syncMatchTextVisibility() {
+      const topHudEl = document.getElementById("topHud");
+      const bannerEl = document.getElementById("banner");
+      const hideInMatch = mode === "match";
+      if (topHudEl) topHudEl.style.display = hideInMatch ? "none" : "flex";
+      if (bannerEl) bannerEl.style.display = hideInMatch ? "none" : "block";
+    }
+
+    function syncBannerOffset() {
+      syncMatchTextVisibility();
+      if (mode === "match") return;
+      const topHudEl = document.getElementById("topHud");
+      const bannerEl = document.getElementById("banner");
+      if (topHudEl && bannerEl) {
+        const h = topHudEl.getBoundingClientRect().height;
+        bannerEl.style.top = `${Math.max(48, Math.round(h + 10))}px`;
+      }
+    }
+
+    function getSkyChancePercent() {
+      const pRatio = Math.max(0, Math.min(1, (shotPowerVal - 10) / 90));
+      return Math.round(5 + Math.pow(pRatio, 1.45) * 85);
+    }
+
+    function getOpponentFactor() {
+      const idx = CLUBS.findIndex(c => c.id === state.clubId);
+      const pos = idx >= 0 ? idx : 0;
+      return 0.92 + (pos / (CLUBS.length - 1)) * 0.78;
+    }
+
+    function setBanner(htmlText) {
+      document.getElementById("banner").innerHTML = htmlText;
+      syncBannerOffset();
+    }
+
+    function showGoalPopup(text) {
+      const el = document.getElementById("goalPopup");
+      el.textContent = text;
+      el.style.display = "block";
+      playGoalSound();
+      if (popupTimeoutId) clearTimeout(popupTimeoutId);
+      popupTimeoutId = setTimeout(() => { el.style.display = "none"; }, 1250);
+    }
+
+    function showSubCenterPopup(text) {
+      const el = document.getElementById("subCenterPopup");
+      el.textContent = text;
+      el.style.display = "block";
+      playActionSound(420, 660);
+      if (subPopupTimeoutId) clearTimeout(subPopupTimeoutId);
+      subPopupTimeoutId = setTimeout(() => { el.style.display = "none"; }, 1400);
+    }
+
+    function doesUserPossessBall() {
+      if (!userModel || !ballMesh) return false;
+      if (pendingCorner && pendingCorner.isBlue) return true;
+      if (setPieceState && setPieceState.takerTeam === "blue") return true;
+      if (ballCarrier === userModel) return true;
+      if (!ballCarrier && userModel.position.distanceTo(ballMesh.position) < 2.2) return true;
+      return false;
+    }
+
+    function syncShootOrSlideButton() {
+      const btn = document.getElementById("shootBtn");
+      if (!btn) return;
+      const hasBall = doesUserPossessBall();
+      if (hasBall) {
+        btn.textContent = t("shoot");
+        btn.classList.remove("slideMode");
+      } else {
+        btn.textContent = t("slide");
+        btn.classList.add("slideMode");
+      }
+    }
+
+    function respawnBallCenter() {
+      pendingCorner = null;
+      setPieceState = null;
+      ballFlying = false;
+      ballVel = { x: 0, y: 0, z: 0 };
+      ballSpinX = 0;
+      ballCarrier = null;
+      lastShooter = null;
+      pickupLockTimer = 0.05;
+      if (ballMesh) {
+        ballMesh.position.set(0, 0.38, 0);
+        prevBallPos = { x: 0, y: 0.38, z: 0 };
+      }
+      syncShootOrSlideButton();
+    }
+
+    function clearSetPieceOnKick() {
+      setPieceState = null;
+    }
+
+    function isInBluePenaltyBox(x, z) {
+      return Math.abs(x) <= 18 && z <= -36;
+    }
+
+    function isInRedPenaltyBox(x, z) {
+      return Math.abs(x) <= 18 && z >= 36;
+    }
+
+    function setupSetPiece(isBlueAttacking, isPenalty, spotX, spotZ) {
+      if (!ballMesh) return;
+      foulCooldown = 4.2;
+      setPieceState = {
+        type: isPenalty ? "penalty" : "freekick",
+        takerTeam: isBlueAttacking ? "blue" : "red",
+        wallActive: !isPenalty
+      };
+      ballFlying = false;
+      ballVel = { x: 0, y: 0, z: 0 };
+      ballSpinX = 0;
+      lastShooter = null;
+      pickupLockTimer = 0.12;
+
+      if (isBlueAttacking) {
+        if (isPenalty) {
+          const bx = 0; const bz = -44.8;
+          ballMesh.position.set(bx, 0.38, bz);
+          prevBallPos = { x: bx, y: 0.38, z: bz };
+          if (userModel) {
+            userModel.position.set(0, 0, -43.2);
+            userModel.rotation.y = Math.PI;
+          }
+          ballCarrier = userModel;
+          redPlayers.forEach((rp, idx) => {
+            const side = idx % 2 === 0 ? -1 : 1;
+            rp.position.set(side * (4 + (idx % 4) * 3.2), 0, -39 + (idx % 3) * 2.5);
+            rp.rotation.y = Math.PI;
+          });
+          playActionSound(640, 880);
+          showSubCenterPopup("ركلة جزاء (بنالتي) لك!");
+          setBanner("بنالتي داخل المنطقة! لاعبو الخصم خلفك بانتظار تسديدتك — سدد أو نفّذ مقصية!");
+        } else {
+          const bx = Math.max(-24, Math.min(24, spotX));
+          const bz = Math.max(-34, Math.min(-12, spotZ));
+          ballMesh.position.set(bx, 0.38, bz);
+          prevBallPos = { x: bx, y: 0.38, z: bz };
+          if (userModel) {
+            userModel.position.set(bx, 0, bz + 1.2);
+            userModel.rotation.y = Math.PI;
+          }
+          ballCarrier = userModel;
+          for (let i = 0; i < Math.min(4, redPlayers.length); i++) {
+            redPlayers[i].position.set((i - 1.5) * 2.1, 0, bz - 6.5);
+            redPlayers[i].rotation.y = 0;
+          }
+          playActionSound(540, 720);
+          showSubCenterPopup("فاول (ضربة حرة) لك!");
+          setBanner("فاول خارج المنطقة! الخصم شكّل جداراً أمامك — سدد أو مرّر ليعود الجميع لوضعهم.");
+        }
+      } else {
+        const aiTaker = redPlayers[0] || redKeeper;
+        if (isPenalty) {
+          const bx = 0; const bz = 44.8;
+          ballMesh.position.set(bx, 0.38, bz);
+          prevBallPos = { x: bx, y: 0.38, z: bz };
+          ballCarrier = null;
+          bluePlayers.forEach((bp, idx) => {
+            if (bp === userModel) {
+              bp.position.set(-10, 0, 34);
+            } else {
+              const side = idx % 2 === 0 ? -1 : 1;
+              bp.position.set(side * (4 + (idx % 4) * 3.2), 0, 39 + (idx % 3) * 2.2);
+            }
+            bp.rotation.y = 0;
+          });
+          playActionSound(520, 420);
+          showSubCenterPopup("ركلة جزاء على فريقك!");
+          setBanner("بنالتي على فريقكم! لاعبوك يقفون خلف المنفذ بانتظار تسديدته.");
+          if (aiTaker) {
+            aiTaker.position.set(0, 0, 43.2);
+            aiTaker.rotation.y = 0;
+            setTimeout(() => {
+              if (mode === "match" && setPieceState && setPieceState.type === "penalty" && setPieceState.takerTeam === "red") {
+                setPieceState = null;
+                const tx = (Math.random() - 0.5) * 7.8;
+                launchBallFrom(aiTaker, tx, 1.35, GOAL_Z, 1.02, 0.2, false, (Math.random() - 0.5) * 5);
+              }
+            }, 850);
+          }
+        } else {
+          const bx = Math.max(-24, Math.min(24, spotX));
+          const bz = Math.max(12, Math.min(34, spotZ));
+          ballMesh.position.set(bx, 0.38, bz);
+          prevBallPos = { x: bx, y: 0.38, z: bz };
+          ballCarrier = null;
+          for (let i = 0; i < Math.min(4, bluePlayers.length); i++) {
+            if (bluePlayers[i] === userModel) continue;
+            bluePlayers[i].position.set((i - 1.5) * 2.1, 0, bz + 6.5);
+            bluePlayers[i].rotation.y = Math.PI;
+          }
+          playActionSound(480, 380);
+          showSubCenterPopup("فاول على فريقك!");
+          setBanner("فاول للخصم! جدار دفاعي أمام المنفذ وبمجرد التسديد يرجع الجميع طبيعي.");
+          if (aiTaker) {
+            aiTaker.position.set(bx, 0, bz - 1.2);
+            aiTaker.rotation.y = 0;
+            setTimeout(() => {
+              if (mode === "match" && setPieceState && setPieceState.type === "freekick" && setPieceState.takerTeam === "red") {
+                setPieceState = null;
+                const tx = (Math.random() - 0.5) * 7.6;
+                launchBallFrom(aiTaker, tx, 1.45, GOAL_Z, 0.96, 0.25, false, (Math.random() - 0.5) * 6);
+              }
+            }, 850);
+          }
+        }
+      }
+      syncShootOrSlideButton();
+    }
+
+    function updateCoachSpriteText(text) {
+      if (!HAS_THREE || !coachMesh) return;
+      if (coachSpeechSprite) {
+        coachMesh.remove(coachSpeechSprite);
+        disposeObjectTree(coachSpeechSprite);
+        coachSpeechSprite = null;
+      }
+      coachSpeechSprite = createBlackTextSprite(text);
+      if (coachSpeechSprite) coachMesh.add(coachSpeechSprite);
+    }
+
+    function setupCornerKick(isBlueCorner) {
+      if (!ballMesh || !userModel) return;
+      const sideSign = Math.random() < 0.5 ? -1 : 1;
+      const cornerX = sideSign * (PITCH_HALF_W - 1.2);
+      const cornerZ = isBlueCorner ? -(PITCH_HALF_L - 1.2) : (PITCH_HALF_L - 1.2);
+
+      ballFlying = false;
+      ballVel = { x: 0, y: 0, z: 0 };
+      ballSpinX = 0;
+      ballCarrier = null;
+      lastShooter = null;
+      pickupLockTimer = 0.15;
+      ballMesh.position.set(cornerX, 0.38, cornerZ);
+      prevBallPos = { x: cornerX, y: 0.38, z: cornerZ };
+
+      if (isBlueCorner) {
+        userModel.position.set(cornerX - sideSign * 1.15, 0, cornerZ + 1.15);
+        userModel.rotation.y = Math.atan2(-sideSign, 1);
+        pendingCorner = { isBlue: true, autoTimer: 2.2, kicker: userModel };
+        playActionSound(580, 740);
+        setBanner("ركنية للأزرق! وجّه المربع واضغط تسديد أو مقصية أو تمرير.");
+      } else {
+        const kicker = redPlayers[0] || redKeeper;
+        if (kicker) {
+          kicker.position.set(cornerX - sideSign * 1.15, 0, cornerZ - 1.15);
+          kicker.rotation.y = Math.atan2(-sideSign, -1);
+          launchBallFrom(kicker, (Math.random() - 0.5) * 7.5, 1.3, GOAL_Z - 0.8, 0.92, 0.35, false, -sideSign * 7);
+        }
+        pendingCorner = null;
+        playActionSound(520, 680);
+        setBanner("ركنية للخصم الأحمر! الكرة متجهة نحو مرماكم.");
+      }
+      syncShootOrSlideButton();
+    }
+
+    function executeBlueCornerKick(modeType = "shoot") {
+      if (!pendingCorner || !pendingCorner.isBlue || !ballMesh || !userModel) return;
+      const kicker = pendingCorner.kicker || userModel;
+      pendingCorner = null;
+      if (modeType === "pass") {
+        let bestMate = null; let bestD = Infinity;
+        for (const m of bluePlayers) {
+          if (m === userModel) continue;
+          const d = Math.hypot(m.position.x, m.position.z - (-GOAL_Z + 10));
+          if (d < bestD) { bestD = d; bestMate = m; }
+        }
+        const tx = bestMate ? bestMate.position.x : 0;
+        const tz = bestMate ? bestMate.position.z : -GOAL_Z + 9;
+        launchBallFrom(kicker, tx, 0.45, tz, 0.95, 0.25, false, 0);
+        setBanner("عرضية ركنية لزميلك داخل منطقة الجزاء!");
+      } else {
+        const tx = Math.max(-4.8, Math.min(4.8, aimOffset.x * 5.2));
+        const ty = modeType === "bicycle" ? 2.1 : 1.7;
+        launchBallFrom(kicker, tx, ty, -GOAL_Z, modeType === "bicycle" ? 1.15 : 1.02, 0.28, false, aimOffset.x * 7);
+        setBanner("تسديدة ركنية مباشرة نحو المرمى!");
+      }
+      syncShootOrSlideButton();
+    }
+
+    function recordReaction(won) {
+      const opp = currentClub();
+      const pool = won ? WIN_REACTIONS : LOSE_REACTIONS;
+      const mainLine = pool[Math.floor(Math.random() * pool.length)];
+      const extraLine = EXTRA_REACTIONS[Math.floor(Math.random() * EXTRA_REACTIONS.length)];
+      state.reactionLog.unshift({
+        day: state.day,
+        club: opp.name,
+        result: won ? "فوز" : "خسارة",
+        quote: mainLine,
+        extra: extraLine
+      });
+      if (state.reactionLog.length > 25) state.reactionLog.length = 25;
+    }
+
+    function updateHud() {
+      syncDailyAdQuota();
+      applyLanguageDirectionAndLabels();
+      const club = currentClub();
+      if (state.ovr < club.minOvr) {
+        const fallback = [...CLUBS].reverse().find(c => state.ovr >= c.minOvr) || CLUBS[0];
+        state.clubId = fallback.id;
+        saveGame();
+      }
+      state.peakOvr = Math.max(state.peakOvr, state.ovr);
+      const activeClub = currentClub();
+      document.getElementById("hPlayer").textContent = state.playerName || "-";
+      document.getElementById("hClub").textContent = activeClub.name;
+      document.getElementById("hDay").textContent = state.day;
+      document.getElementById("hWeek").textContent = Math.floor((state.day - 1) / 7) + 1;
+      document.getElementById("hOvr").textContent = state.ovr;
+      document.getElementById("hXp").textContent = state.xp;
+      document.getElementById("hStamina").textContent = Math.round(state.stamina);
+      document.getElementById("hMoney").textContent = state.money;
+      document.getElementById("hSalary").textContent = activeClub.salary;
+      document.getElementById("hPowerChip").textContent = `${t("power")}: ${Math.round(shotPowerVal)}`;
+      document.getElementById("skyChanceLabel").textContent = `${t("skyChance")}: ${getSkyChancePercent()}%`;
+      document.getElementById("toggleSoundBtn").textContent = state.soundEnabled ? t("soundOn") : t("soundOff");
+      document.getElementById("hFormationsChip").textContent = mode === "match"
+        ? `${t("formations")}: ${blueFormation.name} ${t("vs")} ${redFormation.name}`
+        : `${t("formations")}: ${blueFormation.name}`;
+
+      const adBox = document.getElementById("adBoxTopRight");
+      const adLabel = document.getElementById("adRewardLabel");
+      if (state.adsToday >= MAX_DAILY_ADS) {
+        adBox.classList.add("locked");
+        adLabel.textContent = `${t("adLimitDone")} (${MAX_DAILY_ADS}/${MAX_DAILY_ADS})`;
+      } else if (adCooldownTimer > 0) {
+        adBox.classList.add("locked");
+        adLabel.textContent = `${t("adWait")} ${Math.ceil(adCooldownTimer)}${t("secShort")}`;
+      } else {
+        adBox.classList.remove("locked");
+        adLabel.textContent = `+$150 (${state.adsToday}/${MAX_DAILY_ADS})`;
+      }
+
+      const bReady = blueTeamSlideCd <= 0 ? t("ready") : formatClock(blueTeamSlideCd);
+      const rReady = redTeamSlideCd <= 0 ? t("ready") : formatClock(redTeamSlideCd);
+      document.getElementById("hSlideChip").textContent = `${t("slideLabel")} 50/50 (${t("blueTeam")}:${bReady} | ${t("redTeam")}:${rReady})`;
+
+      let modeText = t("lobbyMode");
+      if (mode === "training") modeText = `${t("trainingMode")} (${t("streak")}: ${state.coachStreak})`;
+      if (mode === "match") modeText = `${t("matchMode")} (${t("blueTeam")} ${matchScoreBlue} - ${matchScoreRed} ${t("redTeam")} | ${formatClock(matchTimer)})`;
+      document.getElementById("hModeChip").textContent = modeText;
+
+      const sessionBtn = document.getElementById("sessionActionBtn");
+      if (sessionBtn) {
+        sessionBtn.textContent = mode === "match" ? t("subBtn") : t("endSession");
+        sessionBtn.style.background = mode === "match" ? "#d97706" : "#475569";
+      }
+      syncShootOrSlideButton();
+      syncBannerOffset();
+    }
+
+    function triggerAdReward() {
+      syncDailyAdQuota();
+      if (state.adsToday >= MAX_DAILY_ADS) {
+        showSubCenterPopup(t("adLimitDone"));
+        setBanner(`${t("adLimitDone")} (${MAX_DAILY_ADS}/${MAX_DAILY_ADS}).`);
+        updateHud();
+        return;
+      }
+      if (adCooldownTimer > 0) {
+        setBanner(`${t("adWait")} ${Math.ceil(adCooldownTimer)}${t("secShort")}.`);
+        updateHud();
+        return;
+      }
+      ensureAudio();
+      playActionSound(520, 820);
+      adCooldownTimer = AD_COOLDOWN_SEC;
+      state.adsWatched++;
+      state.adsToday++;
+      state.money += 150;
+      addXp(20);
+      saveGame();
+      updateHud();
+      showSubCenterPopup("+$150");
+      setBanner(`+$150 | +20 XP (${state.adsToday}/${MAX_DAILY_ADS}).`);
+    }
+
+    const adBoxTopRight = document.getElementById("adBoxTopRight");
+    adBoxTopRight.addEventListener("click", triggerAdReward);
+    adBoxTopRight.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); triggerAdReward(); }
+    });
+
+    function setSprintActive(val) {
+      sprintHeld = Boolean(val);
+      const btn = document.getElementById("sprintBtn");
+      if (btn) btn.classList.toggle("active", sprintHeld);
+    }
+
+    function handleSprintPress() {
+      ensureAudio();
+      const nowMs = performance.now();
+      const isDoubleTap = (nowMs - lastSprintTapTime) <= 340;
+      lastSprintTapTime = nowMs;
+
+      setSprintActive(true);
+      if (isDoubleTap) {
+        doDribble();
+        return;
+      }
+      if (mode === "training") onCoachAction("action");
+    }
+
+    function switchToLobby(summaryMsg) {
+      closeModal();
+      mode = "lobby";
+      isEndingMatch = false;
+      pendingCorner = null;
+      setPieceState = null;
+      setSprintActive(false);
+      clearWorld();
+      bluePlayers.length = 0;
+      redPlayers.length = 0;
+      coachMesh = null; coachSpeechSprite = null;
+      blueKeeper = null; redKeeper = null;
+      ballMesh = null; carrierRing = null; aimArrow = null;
+      userModel = null;
+      ballFlying = false; ballCarrier = null; ballSpinX = 0;
+      goalStreak = 0;
+      resetJoy();
+      resetAimBox();
+
+      if (HAS_THREE && worldGroup) {
+        buildEnhancedDressingRoom();
+      }
+
+      document.getElementById("lobbyBar").style.display = "flex";
+      document.getElementById("playHud").style.display = "none";
+
+      updateHud();
+      setBanner(summaryMsg || t("lobbyDefaultBanner"));
+    }
+
+    function startPitchMode(isMatch) {
+      closeModal();
+      clearWorld();
+      bluePlayers.length = 0;
+      redPlayers.length = 0;
+      isEndingMatch = false;
+      pendingCorner = null;
+      setPieceState = null;
+      foulCooldown = 0;
+      setSprintActive(false);
+      dribbleBoost = 0; dribbleCooldown = 0;
+      slideTimer = 0; slideCooldown = 0;
+      blueTeamSlideCd = 0; redTeamSlideCd = 0;
+      goalPauseTimer = 0; secAccumulator = 0;
+      redKeeperJumpCd = 0; blueKeeperJumpCd = 0;
+      goalStreak = 0;
+      matchGoalScored = false;
+      camYaw = 0; camPitch = 0.22;
+      lastYawForDirection = 0; lookTurnSign = 1;
+      resetJoy();
+      resetAimBox();
+
+      const bIdx = Math.floor(Math.random() * FORMATIONS_10.length);
+      let rIdx = Math.floor(Math.random() * FORMATIONS_10.length);
+      if (FORMATIONS_10.length > 1 && rIdx === bIdx) rIdx = (rIdx + 1) % FORMATIONS_10.length;
+      blueFormation = FORMATIONS_10[bIdx];
+      redFormation = FORMATIONS_10[rIdx];
+
+      document.getElementById("lobbyBar").style.display = "none";
+      document.getElementById("playHud").style.display = "block";
+
+      const oppFactor = getOpponentFactor();
+      const activeClub = currentClub();
+      const activeKit = activeClub.kitHex || state.kitHex;
+      const activeShorts = activeClub.shortsHex || 0x1e3a8a;
+      const activeSock = activeClub.sockHex || activeKit;
+
+      if (HAS_THREE && worldGroup) {
+        buildStadiumEnvironment();
+        worldGroup.add(buildGoal(-GOAL_Z, -1));
+        worldGroup.add(buildGoal(GOAL_Z, 1));
+
+        redKeeper = buildAnimatedPlayer(0xf59e0b, 0x111827, true, 0xf59e0b);
+        redKeeper.position.set(0, 0, -(GOAL_Z - 1.5));
+        redKeeper.userData.isKeeper = true;
+        redKeeper.userData.team = "red";
+        worldGroup.add(redKeeper);
+
+        blueKeeper = buildAnimatedPlayer(0x10b981, 0x111827, true, 0x10b981);
+        blueKeeper.position.set(0, 0, GOAL_Z - 1.5);
+        blueKeeper.userData.isKeeper = true;
+        blueKeeper.userData.team = "blue";
+        worldGroup.add(blueKeeper);
+
+        userModel = buildAnimatedPlayer(activeKit, activeShorts, false, activeSock);
+        userModel.position.set(0, 0, -14);
+        userModel.userData.role = "FWD";
+        userModel.userData.team = "blue";
+        userModel.userData.isUser = true;
+        userModel.userData.homeX = 0;
+        userModel.userData.homeZ = -14;
+        worldGroup.add(userModel);
+
+        aimArrow = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32, 0.85, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        aimArrow.rotation.x = Math.PI / 2;
+        aimArrow.position.set(0, 0.08, -1.2);
+        userModel.add(aimArrow);
+
+        carrierRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.58, 0.82, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide })
+        );
+        carrierRing.rotation.x = -Math.PI / 2;
+        carrierRing.position.y = 0.04;
+        carrierRing.visible = false;
+        worldGroup.add(carrierRing);
+
+        ballMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.38, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+        );
+        worldGroup.add(ballMesh);
+      } else {
+        redKeeper = createFallbackPlayer(0, -(GOAL_Z - 1.5), 0xf59e0b, { isKeeper: true, team: "red" });
+        blueKeeper = createFallbackPlayer(0, GOAL_Z - 1.5, 0x10b981, { isKeeper: true, team: "blue" });
+        userModel = createFallbackPlayer(0, -14, activeKit, { role: "FWD", team: "blue", isUser: true, homeX: 0, homeZ: -14 });
+        ballMesh = createFallbackPlayer(0, 0, 0xffffff);
+      }
+
+      respawnBallCenter();
+
+      if (!isMatch) {
+        mode = "training";
+        bluePlayers.push(userModel);
+        const trainMates = [
+          { x: -12, z: -4, role: "MID" },
+          { x: 12, z: -6, role: "FWD" }
+        ];
+        trainMates.forEach((tm, idx) => {
+          const mate = HAS_THREE ? buildAnimatedPlayer(activeKit, activeShorts, false, activeSock) : createFallbackPlayer(tm.x, tm.z, activeKit);
+          mate.position.set(tm.x, 0, tm.z);
+          Object.assign(mate.userData, {
+            team: "blue", role: tm.role, isUser: false,
+            speed: 7.1, homeX: tm.x, homeZ: tm.z, holdTimer: 0.65 + idx * 0.15
+          });
+          if (HAS_THREE && worldGroup) worldGroup.add(mate);
+          bluePlayers.push(mate);
+        });
+
+        if (HAS_THREE && worldGroup) {
+          coachMesh = buildAnimatedPlayer(0xf97316, 0x111827);
+          coachMesh.position.set(7.5, 0, 8);
+          coachMesh.rotation.y = -Math.PI / 2;
+          worldGroup.add(coachMesh);
+        } else {
+          coachMesh = createFallbackPlayer(7.5, 8, 0xf97316);
+        }
+        pickCoachCommand();
+      } else {
+        mode = "match";
+        state.matchesPlayed++;
+        saveGame();
+        matchScoreBlue = 0; matchScoreRed = 0; matchTimer = MATCH_DURATION_SEC;
+
+        bluePlayers.push(userModel);
+        blueFormation.slots.forEach((f, idx) => {
+          const p = HAS_THREE ? buildAnimatedPlayer(activeKit, activeShorts, false, activeSock) : createFallbackPlayer(f.x, f.z, activeKit);
+          p.position.set(f.x, 0, f.z);
+          Object.assign(p.userData, {
+            team: "blue", role: f.role, isUser: false,
+            speed: 6.9 + (idx % 3) * 0.75,
+            homeX: f.x, homeZ: f.z,
+            holdTimer: 0.55 + (idx * 0.06)
+          });
+          if (HAS_THREE && worldGroup) worldGroup.add(p);
+          bluePlayers.push(p);
+        });
+
+        redFormation.slots.forEach((f, idx) => {
+          const r = HAS_THREE ? buildAnimatedPlayer(0xdc2626, 0x450a0a, false, 0xdc2626) : createFallbackPlayer(f.x, -f.z, 0xdc2626);
+          r.position.set(f.x, 0, -f.z);
+          Object.assign(r.userData, {
+            team: "red", role: f.role, isUser: false,
+            speed: (6.6 + (idx % 3) * 0.7) * oppFactor,
+            homeX: f.x, homeZ: -f.z,
+            holdTimer: 0.55 + (idx * 0.06)
+          });
+          if (HAS_THREE && worldGroup) worldGroup.add(r);
+          redPlayers.push(r);
+        });
+
+        setBanner(`${blueFormation.name} ${t("vs")} ${redFormation.name}`);
+      }
+      updateDnaStreaming();
+      updateHud();
+    }
+
+    function pickCoachCommand() {
+      currentCoachCmd = coachCommands[Math.floor(Math.random() * coachCommands.length)];
+      updateCoachSpriteText(currentCoachCmd.text);
+      setBanner(`${currentCoachCmd.text} | ${t("streak")}: ${state.coachStreak}`);
+    }
+
+    function onCoachAction(actionName) {
+      if (mode !== "training") return;
+      if (currentCoachCmd.dir === actionName || currentCoachCmd.dir === "action") {
+        state.coachStreak++;
+        state.bestStreak = Math.max(state.bestStreak, state.coachStreak);
+        addXp(15);
+        if (state.coachStreak % 5 === 0 && state.ovr < 99) state.ovr++;
+        saveGame(); updateHud(); pickCoachCommand();
+      } else {
+        state.coachStreak = 0;
+        goalStreak = 0;
+        if (state.ovr > 55) state.ovr--;
+        saveGame(); updateHud();
+        updateCoachSpriteText("خطأ! ركّز على أمري");
+        setBanner("خطأ في تنفيذ أمر المدرب! تصفّرت السلسلة وهبط تقييمك نقطة واحدة.");
+      }
+    }
+
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      ensureAudio();
+      playActionSound(360, 540);
+      state.day++;
+      syncDailyAdQuota();
+      state.stamina = Math.min(100, state.stamina + 25);
+      saveGame();
+      exportSaveToDeviceFile();
+      updateHud();
+      startPitchMode(Math.random() < 0.55);
+    });
+
+    const sprintBtn = document.getElementById("sprintBtn");
+    sprintBtn.addEventListener("touchstart", e => {
+      e.preventDefault(); e.stopPropagation();
+      handleSprintPress();
+    }, { passive: false });
+    sprintBtn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setSprintActive(false); }, { passive: false });
+    sprintBtn.addEventListener("touchcancel", () => setSprintActive(false));
+    sprintBtn.addEventListener("mousedown", e => {
+      e.stopPropagation();
+      handleSprintPress();
+    });
+    window.addEventListener("mouseup", () => { if (sprintHeld) setSprintActive(false); });
+
+    const rulerTrack = document.getElementById("rulerTrack");
+    const rulerThumb = document.getElementById("rulerThumb");
+    let rulerTouchId = null;
+    let rulerMouseDown = false;
+
+    const aimBox = document.getElementById("aimBox");
+    const aimDot = document.getElementById("aimDot");
+    let aimTouchId = null;
+    let aimMouseDown = false;
+
+    const joyRing = document.getElementById("joyRing");
+    const joyKnob = document.getElementById("joyKnob");
+    let joyTouchId = null;
+    let joyMouseDown = false;
+    let joyVec = { x: 0, y: 0 };
+
+    let lookTouchId = null;
+    let lookMouseDown = false;
+    let lastLookPos = { x: 0, y: 0 };
+    const keyState = {};
+
+    function updatePowerFromClientY(clientY) {
+      const rect = rulerTrack.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (rect.bottom - clientY) / Math.max(1, rect.height)));
+      shotPowerVal = Math.round(10 + ratio * 90);
+      rulerThumb.style.bottom = `${ratio * 100}%`;
+      updateHud();
+    }
+
+    function setAimFromPoint(clientX, clientY) {
+      const rect = aimBox.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 18;
+      let dx = clientX - cx; let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      aimDot.style.transform = `translate(${dx}px, ${dy}px)`;
+      aimOffset.x = dx / maxR;
+      aimOffset.y = dy / maxR;
+    }
+
+    function resetAimBox() {
+      aimTouchId = null; aimMouseDown = false;
+      aimOffset.x = 0; aimOffset.y = 0;
+      aimDot.style.transform = "translate(0px, 0px)";
+    }
+
+    function setJoyFromPoint(clientX, clientY) {
+      const rect = joyRing.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = 36;
+      let dx = clientX - cx; let dy = clientY - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+    }
+
+    function resetJoy() {
+      joyTouchId = null; joyMouseDown = false;
+      joyVec.x = 0; joyVec.y = 0;
+      joyKnob.style.transform = "translate(0px, 0px)";
+    }
+
+    function applyCameraLookDelta(dx, dy) {
+      camYaw -= dx * 0.012;
+      camPitch = Math.max(-0.35, Math.min(0.85, camPitch - dy * 0.01));
+      updateDnaStreaming();
+    }
+
+    function isInsideRect(x, y, el) {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    rulerTrack.addEventListener("touchstart", e => {
+      e.preventDefault(); e.stopPropagation();
+      if (rulerTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        rulerTouchId = t.identifier;
+        updatePowerFromClientY(t.clientY);
+      }
+    }, { passive: false });
+
+    rulerTrack.addEventListener("mousedown", e => {
+      e.stopPropagation(); rulerMouseDown = true; updatePowerFromClientY(e.clientY);
+    });
+
+    aimBox.addEventListener("touchstart", e => {
+      e.preventDefault(); e.stopPropagation();
+      if (aimTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        aimTouchId = t.identifier;
+        setAimFromPoint(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    aimBox.addEventListener("mousedown", e => {
+      e.stopPropagation(); aimMouseDown = true; setAimFromPoint(e.clientX, e.clientY);
+    });
+
+    joyRing.addEventListener("touchstart", e => {
+      e.preventDefault(); e.stopPropagation();
+      if (joyTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        setJoyFromPoint(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    joyRing.addEventListener("mousedown", e => {
+      e.stopPropagation(); joyMouseDown = true; setJoyFromPoint(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("touchstart", e => {
+      if (mode !== "training" && mode !== "match") return;
+      ensureAudio();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyTouchId || t.identifier === rulerTouchId || t.identifier === aimTouchId) continue;
+        if (isInsideRect(t.clientX, t.clientY, joyRing) || isInsideRect(t.clientX, t.clientY, rulerTrack) || isInsideRect(t.clientX, t.clientY, aimBox)) continue;
+        if (lookTouchId === null) {
+          lookTouchId = t.identifier;
+          lastLookPos = { x: t.clientX, y: t.clientY };
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchmove", e => {
+      if (mode !== "training" && mode !== "match") return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyTouchId) {
+          e.preventDefault(); setJoyFromPoint(t.clientX, t.clientY);
+        } else if (t.identifier === rulerTouchId) {
+          e.preventDefault(); updatePowerFromClientY(t.clientY);
+        } else if (t.identifier === aimTouchId) {
+          e.preventDefault(); setAimFromPoint(t.clientX, t.clientY);
+        } else if (t.identifier === lookTouchId) {
+          e.preventDefault();
+          const dx = t.clientX - lastLookPos.x;
+          const dy = t.clientY - lastLookPos.y;
+          lastLookPos = { x: t.clientX, y: t.clientY };
+          applyCameraLookDelta(dx, dy);
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchend", e => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === joyTouchId) resetJoy();
+        if (t.identifier === rulerTouchId) rulerTouchId = null;
+        if (t.identifier === aimTouchId) aimTouchId = null;
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    });
+
+    window.addEventListener("mousedown", e => {
+      if (mode !== "training" && mode !== "match") return;
+      ensureAudio();
+      if (e.target.closest("button") || e.target.closest("#joyRing") || e.target.closest("#rulerTrack") || e.target.closest("#aimBox") || e.target.closest("#adBoxTopRight")) return;
+      lookMouseDown = true;
+      lastLookPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener("mousemove", e => {
+      if (joyMouseDown) setJoyFromPoint(e.clientX, e.clientY);
+      if (rulerMouseDown) updatePowerFromClientY(e.clientY);
+      if (aimMouseDown) setAimFromPoint(e.clientX, e.clientY);
+      if (lookMouseDown) {
+        const dx = e.clientX - lastLookPos.x;
+        const dy = e.clientY - lastLookPos.y;
+        lastLookPos = { x: e.clientX, y: e.clientY };
+        applyCameraLookDelta(dx, dy);
+      }
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (joyMouseDown) resetJoy();
+      rulerMouseDown = false; aimMouseDown = false; lookMouseDown = false;
+    });
+
+    window.addEventListener("keydown", e => {
+      keyState[e.code] = true;
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+        if (!e.repeat) handleSprintPress();
+        else setSprintActive(true);
+      }
+      if (mode === "training" || mode === "match") {
+        if (e.code === "Space") doShootOrSlide();
+        if (e.code === "KeyE") doPass();
+        if (e.code === "KeyQ") doDribble();
+        if (e.code === "KeyF" || e.code === "KeyC") doSlide();
+      }
+    });
+    window.addEventListener("keyup", e => {
+      keyState[e.code] = false;
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") setSprintActive(false);
+    });
+
+    function launchBallFrom(fromObj, toX, toY, toZ, power = 0.92, arc = 0.25, skyShot = false, curveSpin = 0) {
+      if (!ballMesh || !fromObj) return;
+      clearSetPieceOnKick();
+      playKickSound(Math.min(1, power * 0.75));
+      ballMesh.position.set(fromObj.position.x, 0.38, fromObj.position.z);
+      prevBallPos = { x: ballMesh.position.x, y: ballMesh.position.y, z: ballMesh.position.z };
+      const dx = toX - fromObj.position.x;
+      const dy = toY - ballMesh.position.y;
+      const dz = toZ - fromObj.position.z;
+      const dist = Math.max(4, Math.hypot(dx, dz));
+      const flight = Math.min(1.05, Math.max(0.28, dist / (36 * power)));
+      const extraLift = skyShot ? 17.5 : 4.9 * flight * arc;
+      ballVel = { x: dx / flight, y: dy / flight + extraLift, z: dz / flight };
+      ballSpinX = curveSpin;
+      ballFlying = true;
+      ballCarrier = null;
+      lastShooter = fromObj;
+      pickupLockTimer = 0.14;
+      if (fromObj.userData && fromObj.userData.parts) fromObj.userData.parts.shootAnim = 1.0;
+      syncShootOrSlideButton();
+    }
+
+    function doDribble() {
+      if (!userModel || dribbleCooldown > 0 || state.stamina < 8) return;
+      playActionSound(500, 760);
+      state.stamina = Math.max(0, state.stamina - 8);
+      state.dribbles++;
+      addXp(10);
+      dribbleBoost = 16; dribbleCooldown = 0.65;
+      if (userModel.userData && userModel.userData.parts) userModel.userData.parts.dribbleAnim = 1.0;
+      if (mode === "training") onCoachAction("action");
+      saveGame(); updateHud();
+    }
+
+    function doSlide() {
+      if (!userModel || slideCooldown > 0 || state.stamina < 10) return;
+      playActionSound(240, 120);
+      state.stamina = Math.max(0, state.stamina - 10);
+      slideTimer = 0.45; slideCooldown = 0.85;
+      if (userModel.userData && userModel.userData.parts) userModel.userData.parts.slideAnim = 1.0;
+
+      const fx = Math.sin(userModel.rotation.y);
+      const fz = Math.cos(userModel.rotation.y);
+      userModel.position.x = Math.max(-(PITCH_HALF_W - 2), Math.min(PITCH_HALF_W - 2, userModel.position.x + fx * 3.4));
+      userModel.position.z = Math.max(-(PITCH_HALF_L - 2), Math.min(PITCH_HALF_L - 2, userModel.position.z + fz * 3.4));
+
+      const nearOpponent = redPlayers.some(r => r.position.distanceTo(userModel.position) < 2.8);
+      const nearBall = ballMesh && userModel.position.distanceTo(ballMesh.position) < 2.8;
+
+      if (nearOpponent || nearBall) {
+        if (Math.random() < 0.5 && ballMesh) {
+          ballCarrier = userModel; ballFlying = false;
+          ballVel = { x: 0, y: 0, z: 0 }; ballSpinX = 0;
+          addXp(12);
+        } else if (mode === "match" && nearOpponent) {
+          const inRedBox = isInRedPenaltyBox(userModel.position.x, userModel.position.z);
+          setupSetPiece(false, inRedBox, userModel.position.x, userModel.position.z);
+        } else {
+          ballCarrier = null; ballFlying = false;
+          ballVel = { x: 0, y: 0, z: 0 }; ballSpinX = 0;
+          pickupLockTimer = 0.1;
+        }
+      }
+
+      if (mode === "training") onCoachAction("action");
+      saveGame(); updateHud();
+    }
+
+    function triggerTeamMateSlide(playerObj, isBlueTeam) {
+      if (!playerObj || playerObj === userModel || setPieceState) return;
+      if (isBlueTeam) {
+        if (blueTeamSlideCd > 0) return;
+        blueTeamSlideCd = TEAM_SLIDE_COOLDOWN_SEC;
+      } else {
+        if (redTeamSlideCd > 0) return;
+        redTeamSlideCd = TEAM_SLIDE_COOLDOWN_SEC;
+      }
+      if (playerObj.userData && playerObj.userData.parts) playerObj.userData.parts.slideAnim = 1.0;
+
+      if (Math.random() < 0.5 && ballMesh) {
+        ballCarrier = playerObj; ballFlying = false;
+        ballVel = { x: 0, y: 0, z: 0 }; ballSpinX = 0;
+        if (playerObj.userData) playerObj.userData.holdTimer = 0.35;
+      } else if (mode === "match") {
+        if (!isBlueTeam && ballCarrier === userModel && userModel) {
+          const inBlueBox = isInBluePenaltyBox(userModel.position.x, userModel.position.z);
+          setupSetPiece(true, inBlueBox, userModel.position.x, userModel.position.z);
+        } else if (isBlueTeam && ballCarrier && ballCarrier.userData && ballCarrier.userData.team === "red") {
+          const inRedBox = isInRedPenaltyBox(ballCarrier.position.x, ballCarrier.position.z);
+          setupSetPiece(false, inRedBox, ballCarrier.position.x, ballCarrier.position.z);
+        } else {
+          ballCarrier = null; pickupLockTimer = 0.1;
+        }
+      }
+      updateHud();
+    }
+
+    function pickBestPassTarget(passerObj, teamList, targetZBias = -1) {
+      let bestMate = null;
+      let bestScore = -Infinity;
+      for (const m of teamList) {
+        if (m === passerObj) continue;
+        const d = m.position.distanceTo(passerObj.position);
+        if (d < 2.2 || d > 44) continue;
+        const dirProgress = (passerObj.position.z - m.position.z) * (-targetZBias);
+        const score = dirProgress * 0.65 - Math.abs(d - 14) * 0.45;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMate = m;
+        }
+      }
+      return bestMate;
+    }
+
+    const passBtn = document.getElementById("passBtn");
+    passBtn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); doPass(); }, { passive: false });
+    passBtn.addEventListener("click", doPass);
+    function doPass() {
+      if (!userModel || !ballMesh) return;
+      if (pendingCorner && pendingCorner.isBlue) { executeBlueCornerKick("pass"); return; }
+      const near = ballCarrier === userModel || userModel.position.distanceTo(ballMesh.position) < 4.2;
+      if (!near) return;
+      if (mode === "training") onCoachAction("action");
+
+      const bestMate = pickBestPassTarget(userModel, bluePlayers, -1);
+      if (bestMate) {
+        state.passes++;
+        addXp(10);
+        saveGame();
+        const leadX = bestMate.position.x + aimOffset.x * 3.5;
+        const leadZ = bestMate.position.z - 2.5;
+        launchBallFrom(userModel, leadX, 0.38, leadZ, 0.98 + (state.passBonus || 0), 0.1, false, 0);
+      }
+    }
+
+    function computeAimedTarget(baseHeight = 1.45, skyBoostAllowed = true) {
+      const pRatio = Math.max(0, Math.min(1, (shotPowerVal - 10) / 90));
+      const powerMult = 0.78 + pRatio * 0.72;
+      const skyProb = skyBoostAllowed ? (getSkyChancePercent() / 100) : 0;
+      const skyShot = skyBoostAllowed && (Math.random() < skyProb);
+
+      const targetX = Math.max(-15.5, Math.min(15.5, aimOffset.x * 16.5));
+      const targetY = Math.max(0.4, Math.min(12.0, baseHeight + (-aimOffset.y * 3.8) + (skyShot ? 8.5 : 0)));
+      const targetZ = skyShot ? -GOAL_Z - 18 : -GOAL_Z;
+      const curveSpin = aimOffset.x * 11.5;
+
+      return { targetX, targetY, targetZ, powerMult, skyShot, curveSpin };
+    }
+
+    const shootBtn = document.getElementById("shootBtn");
+    shootBtn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); doShootOrSlide(); }, { passive: false });
+    shootBtn.addEventListener("click", doShootOrSlide);
+
+    function doShootOrSlide() {
+      if (!userModel || !ballMesh) return;
+      if (pendingCorner && pendingCorner.isBlue) { executeBlueCornerKick("shoot"); return; }
+      const hasBall = ballCarrier === userModel || userModel.position.distanceTo(ballMesh.position) < 4.2;
+      if (!hasBall) {
+        doSlide();
+        return;
+      }
+      if (mode === "training") onCoachAction("action");
+
+      const wasPenalty = setPieceState && setPieceState.type === "penalty";
+      const { targetX, targetY, targetZ, powerMult, skyShot, curveSpin } = computeAimedTarget(wasPenalty ? 1.65 : 1.5, !wasPenalty);
+      launchBallFrom(userModel, targetX, targetY, targetZ, wasPenalty ? 1.15 : powerMult, 0.22, skyShot, curveSpin);
+    }
+
+    const bicycleBtn = document.getElementById("bicycleBtn");
+    bicycleBtn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); doBicycleKick(); }, { passive: false });
+    bicycleBtn.addEventListener("click", doBicycleKick);
+    function doBicycleKick() {
+      if (!userModel || !ballMesh) return;
+      if (pendingCorner && pendingCorner.isBlue) { executeBlueCornerKick("bicycle"); return; }
+      const near = ballCarrier === userModel || userModel.position.distanceTo(ballMesh.position) < 4.2;
+      if (!near || state.stamina < 12) return;
+      state.stamina = Math.max(0, state.stamina - 12);
+      if (userModel.userData && userModel.userData.parts) userModel.userData.parts.jumpAnim = 1.0;
+      const { targetX, targetY, targetZ, curveSpin } = computeAimedTarget(2.3, false);
+      launchBallFrom(userModel, targetX, targetY, targetZ, 1.16, 0.34, false, curveSpin);
+      saveGame(); updateHud();
+    }
+
+    const camViewBtn = document.getElementById("camViewBtn");
+    camViewBtn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); cycleCamPreset(); }, { passive: false });
+    camViewBtn.addEventListener("click", cycleCamPreset);
+    function cycleCamPreset() {
+      camPresetIdx = (camPresetIdx + 1) % CAMERA_PRESETS.length;
+      playActionSound(460, 640);
+      setBanner(`${t("camera")}: ${CAMERA_PRESETS[camPresetIdx].label}`);
+    }
+
+    const weatherBtn = document.getElementById("weatherBtn");
+    weatherBtn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); cycleWeather(); }, { passive: false });
+    weatherBtn.addEventListener("click", cycleWeather);
+    function cycleWeather() {
+      weatherIdx = (weatherIdx + 1) % WEATHER_MODES.length;
+      applyWeatherToScene();
+      playActionSound(420, 620);
+      setBanner(`${t("weather")}: ${WEATHER_MODES[weatherIdx].label}`);
+    }
+
+    function finishCurrentSession() {
+      if (isEndingMatch) return;
+      if (mode === "match") {
+        isEndingMatch = true;
+        const won = matchScoreBlue >= matchScoreRed;
+        recordReaction(won);
+        const reward = (won ? 180 : 60) + (matchScoreBlue * 25) + (goalStreak * 30);
+        state.money += reward;
+        addXp(won ? 60 : 25);
+        if (won && state.ovr < 99) state.ovr++;
+        if (!won && state.ovr > 55) state.ovr--;
+        saveGame();
+        exportSaveToDeviceFile();
+        switchToLobby(`${matchScoreBlue} - ${matchScoreRed} | +$${reward} | OVR ${state.ovr}`);
+      } else {
+        saveGame();
+        exportSaveToDeviceFile();
+        switchToLobby(t("lobbyDefaultBanner"));
+      }
+    }
+
+    document.getElementById("sessionActionBtn").addEventListener("click", () => {
+      if (mode === "match") {
+        showSubCenterPopup(t("subPopup"));
+        setTimeout(() => { finishCurrentSession(); }, 700);
+      } else {
+        finishCurrentSession();
+      }
+    });
+
+    const modal = document.getElementById("modal");
+    const mTitle = document.getElementById("mTitle");
+    const mContent = document.getElementById("mContent");
+
+    function closeModal() { modal.style.display = "none"; }
+    document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+    document.getElementById("exitTopModalBtn").addEventListener("click", closeModal);
+
+    function showModal(title, html) {
+      mTitle.textContent = title;
+      mContent.innerHTML = html;
+      modal.style.display = "flex";
+    }
+
+    document.getElementById("openLangModalBtn").addEventListener("click", () => {
+      mTitle.textContent = t("chooseLangLabel");
+      mContent.innerHTML = "";
+      ["ar", "ku", "en"].forEach(code => {
+        const isCur = state.lang === code;
+        const card = document.createElement("div");
+        card.className = "itemCard";
+        card.innerHTML = `<div><strong>${I18N[code].langName}</strong></div>`;
+        const btn = document.createElement("button");
+        btn.style.background = isCur ? "#16a34a" : "#4f46e5";
+        btn.textContent = isCur ? "✓" : t("langBtn");
+        btn.addEventListener("click", () => {
+          state.lang = code;
+          saveGame();
+          applyLanguageDirectionAndLabels();
+          updateHud();
+          closeModal();
+        });
+        card.appendChild(btn);
+        mContent.appendChild(card);
+      });
+      modal.style.display = "flex";
+    });
+
+    document.getElementById("exportSaveFileBtn").addEventListener("click", exportSaveToDeviceFile);
+
+    function renderQuestsModal() {
+      mTitle.textContent = t("quests");
+      mContent.innerHTML = "";
+      QUESTS_TEMPLATE.forEach(q => {
+        const done = q.check(state);
+        const claimed = state.claimedQuests.includes(q.id);
+        const card = document.createElement("div");
+        card.className = "itemCard";
+        card.innerHTML = `<div><strong>${q.title}</strong><br><small>+$${q.reward}</small></div>`;
+        const btn = document.createElement("button");
+        btn.style.background = claimed ? "#475569" : (done ? "#16a34a" : "#d97706");
+        btn.disabled = claimed || !done;
+        btn.textContent = claimed ? "✓" : (done ? `+$${q.reward}` : "...");
+        btn.addEventListener("click", () => {
+          if (!done || claimed) return;
+          state.money += q.reward; state.claimedQuests.push(q.id);
+          saveGame(); updateHud(); renderQuestsModal();
+        });
+        card.appendChild(btn); mContent.appendChild(card);
+      });
+      modal.style.display = "flex";
+    }
+
+    document.getElementById("openContracts").addEventListener("click", () => {
+      mTitle.textContent = t("contracts");
+      mContent.innerHTML = "";
+      CLUBS.forEach(club => {
+        const available = state.ovr >= club.minOvr;
+        const isCurrent = club.id === state.clubId;
+        const card = document.createElement("div");
+        card.className = "itemCard";
+
+        const info = document.createElement("div");
+        info.innerHTML = `<strong>${club.name}</strong><br><small>OVR ${club.minOvr}+ | $${club.salary}</small>`;
+
+        const btn = document.createElement("button");
+        btn.style.background = isCurrent ? "#16a34a" : (available ? "#2563eb" : "#475569");
+        btn.disabled = isCurrent || !available;
+        btn.textContent = isCurrent ? "✓" : (available ? t("contracts") : `OVR ${club.minOvr}`);
+        btn.addEventListener("click", () => {
+          state.clubId = club.id;
+          state.kitHex = club.kitHex;
+          saveGame();
+          switchToLobby(club.name);
+        });
+
+        card.appendChild(info); card.appendChild(btn);
+        mContent.appendChild(card);
+      });
+      modal.style.display = "flex";
+    });
+
+    document.getElementById("openSalary").addEventListener("click", () => {
+      const club = currentClub();
+      const canClaim = state.day > state.lastSalaryDay;
+      showModal(t("salaryBtn"), `
+        <div class="itemCard">
+          <div><strong>${club.name}</strong><br><small>$${club.salary} | ${t("day")} ${state.day}</small></div>
+          <button id="claimSalaryBtn" style="background:${canClaim ? "#0d9488" : "#475569"};" ${canClaim ? "" : "disabled"}>
+            ${canClaim ? `+$${club.salary}` : "✓"}
+          </button>
+        </div>
+      `);
+      const claimBtn = document.getElementById("claimSalaryBtn");
+      if (claimBtn && canClaim) {
+        claimBtn.addEventListener("click", () => {
+          state.money += club.salary; state.lastSalaryDay = state.day;
+          saveGame(); updateHud(); closeModal();
+        });
+      }
+    });
+
+    document.getElementById("openQuests").addEventListener("click", renderQuestsModal);
+
+    document.getElementById("openShop").addEventListener("click", () => {
+      mTitle.textContent = t("shop");
+      mContent.innerHTML = "";
+      SHOP_ITEMS.forEach(item => {
+        const canAfford = state.money >= item.cost;
+        const card = document.createElement("div");
+        card.className = "itemCard";
+        card.innerHTML = `<div><strong>${item.name}</strong><br><small>$${item.cost}</small></div>`;
+        const btn = document.createElement("button");
+        btn.style.background = canAfford ? "#e11d48" : "#475569";
+        btn.disabled = !canAfford;
+        btn.textContent = `$${item.cost}`;
+        btn.addEventListener("click", () => {
+          if (state.money < item.cost) return;
+          state.money -= item.cost; item.apply(state);
+          saveGame(); switchToLobby(item.name);
+        });
+        card.appendChild(btn); mContent.appendChild(card);
+      });
+      modal.style.display = "flex";
+    });
+
+    document.getElementById("openStyle").addEventListener("click", () => {
+      mTitle.textContent = t("style");
+      mContent.innerHTML = "";
+      KIT_COLORS.forEach(k => {
+        const active = state.kitHex === k.hex;
+        const card = document.createElement("div");
+        card.className = "itemCard";
+        card.innerHTML = `<div><strong>${k.label}</strong></div>`;
+        const btn = document.createElement("button");
+        btn.style.background = active ? "#16a34a" : "#0284c7";
+        btn.textContent = active ? "✓" : t("style");
+        btn.addEventListener("click", () => {
+          state.kitHex = k.hex; saveGame();
+          switchToLobby(k.label);
+        });
+        card.appendChild(btn); mContent.appendChild(card);
+      });
+      modal.style.display = "flex";
+    });
+
+    document.getElementById("openStats").addEventListener("click", () => {
+      syncDailyAdQuota();
+      showModal(t("stats"), `
+        <div class="itemCard"><div><strong>${t("player")}</strong></div><div>${state.playerName || "-"}</div></div>
+        <div class="itemCard"><div><strong>${t("club")}</strong></div><div>${currentClub().name}</div></div>
+        <div class="itemCard"><div><strong>OVR</strong></div><div>${state.ovr} / ${state.peakOvr}</div></div>
+        <div class="itemCard"><div><strong>XP</strong></div><div>${state.xp} / 150</div></div>
+        <div class="itemCard"><div><strong>${t("streak")}</strong></div><div>${state.bestStreak}</div></div>
+        <div class="itemCard"><div><strong>Goals</strong></div><div>${state.goals}</div></div>
+        <div class="itemCard"><div><strong>Pass / Dribble</strong></div><div>${state.passes} / ${state.dribbles}</div></div>
+        <div class="itemCard"><div><strong>Saves</strong></div><div>${state.savesWitnessed}</div></div>
+        <div class="itemCard"><div><strong>Matches</strong></div><div>${state.matchesPlayed}</div></div>
+        <div class="itemCard"><div><strong>Ads</strong></div><div>${state.adsToday}/${MAX_DAILY_ADS} — ${state.adsWatched}</div></div>
+      `);
+    });
+
+    document.getElementById("openWeekReport").addEventListener("click", () => {
+      const weekNum = Math.floor((state.day - 1) / 7) + 1;
+      const eligible = CLUBS.filter(c => state.ovr >= c.minOvr).slice(-8).reverse();
+      const rows = eligible.map(c =>
+        `<div class="itemCard"><div><strong>${c.name}</strong><br><small>OVR ${c.minOvr}+</small></div><div>$${c.salary}</div></div>`
+      ).join("");
+      showModal(`${t("weekReport")} ${weekNum}`, rows || "-");
+    });
+
+    document.getElementById("openReactions").addEventListener("click", () => {
+      if (!state.reactionLog.length) {
+        showModal(t("reactions"), "-");
+        return;
+      }
+      const html = state.reactionLog.map(r => `
+        <div class="itemCard" style="flex-direction:column; align-items:flex-start;">
+          <div><strong>${t("day")} ${r.day} - ${r.club} (${r.result})</strong></div>
+          <div>"${r.quote}"</div>
+          <small style="color:#cbd5e1;">${r.extra}</small>
+        </div>
+      `).join("");
+      showModal(t("reactions"), html);
+    });
+
+    document.getElementById("toggleSoundBtn").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled; saveGame(); updateHud();
+    });
+
+    document.getElementById("resetGame").addEventListener("click", () => {
+      const keepLang = state.lang;
+      state = createDefaultState();
+      state.lang = keepLang;
+      adCooldownTimer = 0;
+      saveGame();
+      switchToLobby(t("lobbyDefaultBanner"));
+    });
+
+    function triggerGoal(isBlueGoal) {
+      if (goalPauseTimer > 0 || matchGoalScored) return;
+      matchGoalScored = true; goalPauseTimer = 1.4;
+      setPieceState = null;
+      ballFlying = false; ballVel = { x: 0, y: 0, z: 0 }; ballSpinX = 0;
+
+      if (isBlueGoal) {
+        goalStreak++;
+        state.bestStreak = Math.max(state.bestStreak, goalStreak);
+        if (mode === "match") matchScoreBlue++;
+        state.goals++;
+        addXp(35 + goalStreak * 5);
+        if (userModel && userModel.userData && userModel.userData.parts) userModel.userData.parts.celebrateAnim = 1.0;
+        saveGame(); updateHud();
+        showGoalPopup(`${t("goalBlue")} (${goalStreak})`);
+      } else {
+        goalStreak = 0;
+        if (mode === "match") matchScoreRed++;
+        updateHud();
+        showGoalPopup(t("goalRed"));
+      }
+    }
+
+    function updateUserAndCamera(dt) {
+      if (!userModel) return;
+
+      if (dribbleBoost > 0) dribbleBoost = Math.max(0, dribbleBoost - dt * 28);
+      if (dribbleCooldown > 0) dribbleCooldown = Math.max(0, dribbleCooldown - dt);
+      if (slideTimer > 0) slideTimer = Math.max(0, slideTimer - dt);
+      if (slideCooldown > 0) slideCooldown = Math.max(0, slideCooldown - dt);
+
+      let moveX = joyVec.x; let moveZ = joyVec.y;
+      if (keyState["KeyA"] || keyState["ArrowLeft"]) moveX -= 1;
+      if (keyState["KeyD"] || keyState["ArrowRight"]) moveX += 1;
+      if (keyState["KeyW"] || keyState["ArrowUp"]) moveZ -= 1;
+      if (keyState["KeyS"] || keyState["ArrowDown"]) moveZ += 1;
+
+      const mag = Math.hypot(moveX, moveZ);
+      if (mag > 1) { moveX /= mag; moveZ /= mag; }
+
+      if (mode === "training" && mag > 0.25) {
+        if (moveZ < -0.45 && currentCoachCmd.dir === "up") onCoachAction("up");
+        else if (moveX < -0.45 && currentCoachCmd.dir === "left") onCoachAction("left");
+        else if (moveX > 0.45 && currentCoachCmd.dir === "right") onCoachAction("right");
+      }
+
+      const canSprint = sprintHeld && mag > 0.05 && state.stamina > 1;
+      const sprintBonus = canSprint ? 5.6 : 0;
+      let speed = 8.8 + ((state.ovr - 55) * 0.06) + (state.speedBonus || 0) * 65 + dribbleBoost + sprintBonus;
+      if (state.stamina <= 5) speed *= 0.72;
+
+      const sinY = Math.sin(camYaw);
+      const cosY = Math.cos(camYaw);
+      const worldMoveX = moveX * cosY + moveZ * sinY;
+      const worldMoveZ = -moveX * sinY + moveZ * cosY;
+
+      if (mag > 0.04) {
+        userModel.position.x += worldMoveX * speed * dt;
+        userModel.position.z += worldMoveZ * speed * dt;
+        userModel.rotation.y = Math.atan2(worldMoveX, worldMoveZ);
+        if (state.stamina > 0) {
+          const drain = canSprint ? 7.0 : (dribbleBoost > 0 ? 4.5 : 1.0);
+          state.stamina = Math.max(0, state.stamina - dt * drain);
+        }
+      } else {
+        state.stamina = Math.min(100, state.stamina + dt * 2.8);
+      }
+
+      userModel.position.x = Math.max(-(PITCH_HALF_W - 1.5), Math.min(PITCH_HALF_W - 1.5, userModel.position.x));
+      userModel.position.z = Math.max(-(PITCH_HALF_L - 1.5), Math.min(PITCH_HALF_L - 1.5, userModel.position.z));
+
+      animateLimbs(userModel, mag * speed, dt, canSprint);
+      syncShootOrSlideButton();
+
+      if (HAS_THREE && camera && userModel.position.lerp) {
+        if (aimArrow) {
+          aimArrow.rotation.z = -aimOffset.x * 0.75;
+          aimArrow.rotation.x = Math.PI / 2 + aimOffset.y * 0.35;
+        }
+        const preset = CAMERA_PRESETS[camPresetIdx % CAMERA_PRESETS.length];
+        const horizDist = preset.dist * Math.cos(camPitch);
+        const vertDist = preset.height + Math.sin(camPitch) * 7.5;
+        const camX = userModel.position.x + Math.sin(camYaw) * horizDist;
+        const camZ = userModel.position.z + Math.cos(camYaw) * horizDist;
+        const camY = Math.max(2.4, vertDist);
+        camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 16));
+        camera.lookAt(userModel.position.x, 2.45 + camPitch * 2.2, userModel.position.z);
+      }
+    }
+
+    function getPitchZone(z) {
+      if (z >= 14) return "DEF";
+      if (z >= -14) return "MID";
+      return "FWD";
+    }
+
+    function pickClosestTwo(playersList, targetObj) {
+      if (!targetObj) return [];
+      return [...playersList]
+        .filter(p => p && p !== userModel)
+        .sort((a, b) => a.position.distanceTo(targetObj.position) - b.position.distanceTo(targetObj.position))
+        .slice(0, 2);
+    }
+
+    function pickClosestOne(playersList, targetObj) {
+      if (!targetObj) return null;
+      const list = playersList.filter(p => p && p !== userModel);
+      if (!list.length) return null;
+      return [...list].sort((a, b) => a.position.distanceTo(targetObj.position) - b.position.distanceTo(targetObj.position))[0];
+    }
+
+    function triggerShoulderTouch(presser, targetObj) {
+      if (!presser || !targetObj) return;
+      const dx = targetObj.position.x - presser.position.x;
+      const dz = targetObj.position.z - presser.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.05) {
+        presser.rotation.y = Math.atan2(dx, dz);
+      }
+      if (presser.userData && presser.userData.parts) {
+        presser.userData.parts.shoulderTouchAnim = 1.0;
+      }
+    }
+
+    function updateKeepersAndAi(dt) {
+      if (!ballMesh) return;
+      if (redKeeperJumpCd > 0) redKeeperJumpCd = Math.max(0, redKeeperJumpCd - dt);
+      if (blueKeeperJumpCd > 0) blueKeeperJumpCd = Math.max(0, blueKeeperJumpCd - dt);
+
+      const tac = TACTIC_MODES[state.tacticIdx || 0];
+
+      if (redKeeper) {
+        const targetX = Math.max(-(GOAL_HALF_W - 0.55), Math.min(GOAL_HALF_W - 0.55, ballMesh.position.x * 0.88));
+        const rushZ = (ballFlying && ballMesh.position.z < -28 && ballMesh.position.y < 1.3) ? -GOAL_Z + 2.6 : -(GOAL_Z - 1.5);
+        const dx = targetX - redKeeper.position.x; const dz = rushZ - redKeeper.position.z;
+        const d = Math.hypot(dx, dz);
+        let kSpeed = 0;
+        if (d > 0.12) {
+          kSpeed = 8.4;
+          redKeeper.position.x += (dx / d) * kSpeed * dt;
+          redKeeper.position.z += (dz / d) * kSpeed * dt;
+          redKeeper.rotation.y = Math.atan2(dx, dz);
+        }
+        const distToBall = redKeeper.position.distanceTo(ballMesh.position);
+        if (ballFlying && distToBall < 9.5 && ballMesh.position.z < -25 && redKeeperJumpCd <= 0 && redKeeper.userData.parts) {
+          redKeeperJumpCd = 0.75;
+          redKeeper.userData.parts.jumpAnim = 1.0;
+          redKeeper.userData.parts.reachArm = 1.0;
+          redKeeper.userData.parts.diveSide = ballMesh.position.x >= redKeeper.position.x ? 1 : -1;
+        }
+        animateLimbs(redKeeper, kSpeed, dt, false);
+      }
+
+      if (blueKeeper) {
+        const targetX = Math.max(-(GOAL_HALF_W - 0.55), Math.min(GOAL_HALF_W - 0.55, ballMesh.position.x * 0.88));
+        const rushZ = (ballFlying && ballMesh.position.z > 28 && ballMesh.position.y < 1.3) ? GOAL_Z - 2.6 : GOAL_Z - 1.5;
+        const dx = targetX - blueKeeper.position.x; const dz = rushZ - blueKeeper.position.z;
+        const d = Math.hypot(dx, dz);
+        let kSpeed = 0;
+        if (d > 0.12) {
+          kSpeed = 8.1;
+          blueKeeper.position.x += (dx / d) * kSpeed * dt;
+          blueKeeper.position.z += (dz / d) * kSpeed * dt;
+          blueKeeper.rotation.y = Math.atan2(dx, dz);
+        }
+        const distToBall = blueKeeper.position.distanceTo(ballMesh.position);
+        if (ballFlying && distToBall < 9.5 && ballMesh.position.z > 25 && blueKeeperJumpCd <= 0 && blueKeeper.userData.parts) {
+          blueKeeperJumpCd = 0.75;
+          blueKeeper.userData.parts.jumpAnim = 1.0;
+          blueKeeper.userData.parts.reachArm = 1.0;
+          blueKeeper.userData.parts.diveSide = ballMesh.position.x >= blueKeeper.position.x ? 1 : -1;
+        }
+        animateLimbs(blueKeeper, kSpeed, dt, false);
+      }
+
+      if (mode === "training") {
+        for (const p of bluePlayers) {
+          if (p === userModel) continue;
+          const ud = p.userData;
+          let stepSpeed = 0;
+          if (ballCarrier === p) {
+            ud.holdTimer = (ud.holdTimer || 0.65) - dt;
+            if (ud.holdTimer <= 0 && userModel) {
+              ud.holdTimer = 0.85;
+              const passToUser = Math.random() < 0.7;
+              if (passToUser) {
+                launchBallFrom(p, userModel.position.x, 0.38, userModel.position.z - 1.2, 0.9, 0.1, false, 0);
+              } else {
+                const otherMate = pickBestPassTarget(p, bluePlayers, -1);
+                if (otherMate) {
+                  launchBallFrom(p, otherMate.position.x, 0.38, otherMate.position.z, 0.9, 0.1, false, 0);
+                }
+              }
+            }
+          } else {
+            const tx = ud.homeX + Math.sin(performance.now() * 0.0012 + ud.homeZ) * 4.5;
+            const tz = ud.homeZ;
+            const dx = tx - p.position.x; const dz = tz - p.position.z;
+            const d = Math.hypot(dx, dz);
+            if (d > 0.25) {
+              stepSpeed = 5.2;
+              p.position.x += (dx / d) * stepSpeed * dt;
+              p.position.z += (dz / d) * stepSpeed * dt;
+              p.rotation.y = Math.atan2(dx, dz);
+            }
+          }
+          animateLimbs(p, stepSpeed, dt, false);
+        }
+        return;
+      }
+
+      if (mode !== "match") return;
+
+      if (setPieceState) {
+        const allPlayers = [...bluePlayers, ...redPlayers];
+        allPlayers.forEach(p => {
+          if (p === userModel) return;
+          animateLimbs(p, 0, dt, false);
+        });
+        return;
+      }
+
+      const activeZone = getPitchZone(ballMesh.position.z);
+      const isBallFree = !ballCarrier;
+      const carrierTeam = ballCarrier && ballCarrier.userData ? ballCarrier.userData.team : null;
+      const focusTarget = ballCarrier || ballMesh;
+
+      const redInZone = redPlayers.filter(r => r.userData && r.userData.role === activeZone);
+      const redPressPool = redInZone.length >= 2 ? redInZone : redPlayers;
+      const redPressers = carrierTeam === "blue" ? pickClosestTwo(redPressPool, focusTarget) : [];
+
+      const blueInZone = bluePlayers.filter(b => b && b !== userModel && b.userData && b.userData.role === activeZone);
+      const bluePressPool = blueInZone.length >= 2 ? blueInZone : bluePlayers;
+      const bluePressers = carrierTeam === "red" ? pickClosestTwo(bluePressPool, focusTarget) : [];
+
+      const freeBlueChaser = isBallFree ? pickClosestOne(bluePlayers, ballMesh) : null;
+      const freeRedChaser = isBallFree ? pickClosestOne(redPlayers, ballMesh) : null;
+      const redPresserSet = new Set(redPressers);
+      const bluePresserSet = new Set(bluePressers);
+
+      const allAi = [...bluePlayers.filter(p => p !== userModel), ...redPlayers];
+      for (const p of allAi) {
+        const ud = p.userData;
+        const isBlue = ud.team === "blue";
+        const isFreeChaser = isBlue ? (freeBlueChaser === p) : (freeRedChaser === p);
+        const isPresser = isFreeChaser || (isBlue ? bluePresserSet.has(p) : redPresserSet.has(p));
+        const inActiveZone = ud.role === activeZone;
+
+        let destX = ud.homeX;
+        let destZ = ud.homeZ;
+        const distBall = p.position.distanceTo(ballMesh.position);
+
+        if (ballCarrier === p) {
+          ud.holdTimer = (ud.holdTimer || 0.55) - dt;
+          const teamList = isBlue ? bluePlayers : redPlayers;
+          const mateTarget = pickBestPassTarget(p, teamList, isBlue ? -1 : 1);
+
+          if (isBlue) {
+            destX = 0;
+            destZ = -GOAL_Z + 11;
+            if (ud.holdTimer <= 0) {
+              ud.holdTimer = 0.55 + Math.random() * 0.35;
+              const distGoal = Math.hypot(p.position.x, p.position.z - (-GOAL_Z));
+              if (mateTarget && (distGoal > 21 || Math.random() < tac.passRate)) {
+                launchBallFrom(p, mateTarget.position.x, 0.38, mateTarget.position.z - 2, 0.95, 0.1, false, 0);
+              } else {
+                const tx = Math.max(-4.2, Math.min(4.2, ballMesh.position.x * 0.4 + (Math.random() - 0.5) * 6));
+                launchBallFrom(p, tx, 1.35, -GOAL_Z, 0.92, 0.22, false, (Math.random() - 0.5) * 5);
+              }
+            }
+          } else {
+            destX = (Math.random() - 0.5) * 10;
+            destZ = GOAL_Z - 11;
+            if (ud.holdTimer <= 0) {
+              ud.holdTimer = 0.55 + Math.random() * 0.35;
+              const distGoal = Math.hypot(p.position.x, p.position.z - GOAL_Z);
+              if (mateTarget && (distGoal > 22 || Math.random() < 0.72)) {
+                launchBallFrom(p, mateTarget.position.x, 0.38, mateTarget.position.z + 2, 0.92, 0.1, false, 0);
+              } else {
+                const tx = Math.max(-4.2, Math.min(4.2, ballMesh.position.x * 0.4 + (Math.random() - 0.5) * 6));
+                launchBallFrom(p, tx, 1.25, GOAL_Z, 0.88, 0.2, false, (Math.random() - 0.5) * 5);
+              }
+            }
+          }
+        } else if (isFreeChaser) {
+          destX = ballMesh.position.x;
+          destZ = ballMesh.position.z;
+        } else if (isPresser && ballCarrier) {
+          destX = ballCarrier.position.x + (isBlue ? 0.65 : -0.65);
+          destZ = ballCarrier.position.z + (isBlue ? 0.55 : -0.55);
+        } else {
+          const zonePull = inActiveZone ? 0.24 : 0.08;
+          destX = ud.homeX + Math.max(-8, Math.min(8, ballMesh.position.x * zonePull));
+          destZ = ud.homeZ + Math.max(-9, Math.min(9, ballMesh.position.z * zonePull));
+        }
+
+        const dx = destX - p.position.x; const dz = destZ - p.position.z;
+        const d = Math.hypot(dx, dz);
+        let stepSpeed = 0;
+        if (d > 0.15) {
+          const freeBallSprint = isFreeChaser ? 1.28 : (isPresser ? 1.14 : (inActiveZone ? 0.78 : 0.48));
+          stepSpeed = (ud.speed || 6.6) * freeBallSprint * (!isBlue ? 1.04 * tac.pressMult : 1.0);
+          const vx = (dx / d) * stepSpeed; const vz = (dz / d) * stepSpeed;
+          p.position.x = Math.max(-(PITCH_HALF_W - 1.5), Math.min(PITCH_HALF_W - 1.5, p.position.x + vx * dt));
+          p.position.z = Math.max(-(PITCH_HALF_L - 1.5), Math.min(PITCH_HALF_L - 1.5, p.position.z + vz * dt));
+          p.rotation.y = Math.atan2(vx, vz);
+        }
+        animateLimbs(p, stepSpeed, dt, isFreeChaser || isPresser);
+
+        if (!isBlue && ballCarrier === userModel && userModel && p.position.distanceTo(userModel.position) < 1.65) {
+          triggerShoulderTouch(p, userModel);
+          if (foulCooldown <= 0 && Math.random() < 0.05) {
+            if (Math.random() < 0.55) {
+              ballCarrier = p;
+            } else {
+              const inBlueBox = isInBluePenaltyBox(userModel.position.x, userModel.position.z);
+              setupSetPiece(true, inBlueBox, userModel.position.x, userModel.position.z);
+            }
+          }
+        } else if (isPresser && ballCarrier && ballCarrier !== p && p.position.distanceTo(ballCarrier.position) < 1.65) {
+          triggerShoulderTouch(p, ballCarrier);
+        }
+
+        if (!isBlue && isPresser && ballCarrier && ballCarrier.userData && ballCarrier.userData.team === "blue" && distBall < 2.2 && redTeamSlideCd <= 0 && Math.random() < 0.025) {
+          triggerTeamMateSlide(p, false);
+        } else if (isBlue && isPresser && ballCarrier && ballCarrier.userData && ballCarrier.userData.team === "red" && distBall < 2.2 && blueTeamSlideCd <= 0 && Math.random() < 0.025) {
+          triggerTeamMateSlide(p, true);
+        }
+      }
+    }
+
+    function updateBallAndGoals(dt) {
+      if (!ballMesh) return;
+
+      if (setPieceState) {
+        ballMesh.position.y = 0.38;
+        if (HAS_THREE && carrierRing) {
+          carrierRing.visible = true;
+          carrierRing.position.set(ballMesh.position.x, 0.04, ballMesh.position.z);
+        }
+        syncShootOrSlideButton();
+        return;
+      }
+
+      if (pendingCorner && pendingCorner.isBlue) {
+        pendingCorner.autoTimer -= dt;
+        ballMesh.position.y = 0.38;
+        if (pendingCorner.autoTimer <= 0) {
+          executeBlueCornerKick("shoot");
+        }
+        syncShootOrSlideButton();
+        return;
+      }
+
+      if (goalPauseTimer > 0) {
+        goalPauseTimer = Math.max(0, goalPauseTimer - dt);
+        if (goalPauseTimer === 0) {
+          matchGoalScored = false;
+          respawnBallCenter();
+        }
+        syncShootOrSlideButton();
+        return;
+      }
+
+      if (ballCarrier) {
+        const yaw = ballCarrier.rotation.y || 0;
+        const fx = Math.sin(yaw); const fz = Math.cos(yaw);
+        ballMesh.position.set(ballCarrier.position.x + fx * 0.72, 0.38, ballCarrier.position.z + fz * 0.72);
+        if (HAS_THREE && ballMesh.rotation) {
+          ballMesh.rotation.x += dt * 11;
+          ballMesh.rotation.z -= fx * dt * 8;
+        }
+        prevBallPos = { x: ballMesh.position.x, y: ballMesh.position.y, z: ballMesh.position.z };
+        if (HAS_THREE && carrierRing) {
+          carrierRing.visible = true;
+          carrierRing.position.set(ballCarrier.position.x, 0.04, ballCarrier.position.z);
+        }
+        syncShootOrSlideButton();
+        return;
+      }
+
+      if (HAS_THREE && carrierRing) carrierRing.visible = false;
+
+      if (ballFlying) {
+        prevBallPos = { x: ballMesh.position.x, y: ballMesh.position.y, z: ballMesh.position.z };
+        ballVel.x += ballSpinX * dt;
+        ballVel.y -= 15.2 * dt;
+        ballMesh.position.x += ballVel.x * dt;
+        ballMesh.position.y += ballVel.y * dt;
+        ballMesh.position.z += ballVel.z * dt;
+
+        if (HAS_THREE && ballMesh.rotation) {
+          ballMesh.rotation.x += dt * 16;
+          ballMesh.rotation.y += ballSpinX * dt * 0.8;
+        }
+
+        if (ballMesh.position.y <= 0.38) {
+          ballMesh.position.y = 0.38;
+          if (Math.abs(ballVel.y) > 2.5) {
+            ballVel.y = -ballVel.y * 0.45;
+            ballVel.x *= 0.84;
+            ballVel.z *= 0.84;
+            ballSpinX *= 0.65;
+          } else {
+            ballVel.y = 0;
+            ballVel.x *= 0.88;
+            ballVel.z *= 0.88;
+            ballSpinX *= 0.5;
+            if (Math.hypot(ballVel.x, ballVel.z) < 0.55) {
+              ballFlying = false;
+              ballVel = { x: 0, y: 0, z: 0 };
+              ballSpinX = 0;
+            }
+          }
+        }
+
+        const withinGoalWidth = Math.abs(ballMesh.position.x) <= GOAL_HALF_W + 0.25;
+        const withinGoalHeight = ballMesh.position.y <= GOAL_HEIGHT + 0.25;
+
+        if (withinGoalWidth && withinGoalHeight) {
+          const crossedNorthLine = (prevBallPos.z > -GOAL_Z && ballMesh.position.z <= -GOAL_Z) ||
+            (Math.abs(ballMesh.position.z - (-GOAL_Z)) < 0.75 && ballVel.z < 0);
+          if (crossedNorthLine) {
+            triggerGoal(true);
+            syncShootOrSlideButton();
+            return;
+          }
+
+          const crossedSouthLine = (prevBallPos.z < GOAL_Z && ballMesh.position.z >= GOAL_Z) ||
+            (Math.abs(ballMesh.position.z - GOAL_Z) < 0.75 && ballVel.z > 0);
+          if (crossedSouthLine) {
+            triggerGoal(false);
+            syncShootOrSlideButton();
+            return;
+          }
+        }
+
+        if (Math.abs(ballMesh.position.z + GOAL_Z) < 1.1 && ballMesh.position.y <= GOAL_HEIGHT + 0.35) {
+          const hitLeftPost = Math.abs(ballMesh.position.x - (-GOAL_HALF_W)) < 0.55;
+          const hitRightPost = Math.abs(ballMesh.position.x - GOAL_HALF_W) < 0.55;
+          const hitCrossbar = Math.abs(ballMesh.position.x) <= GOAL_HALF_W + 0.3 && Math.abs(ballMesh.position.y - GOAL_HEIGHT) < 0.5;
+          if (hitLeftPost || hitRightPost || hitCrossbar) {
+            playPostHitSound();
+            ballVel.z = Math.abs(ballVel.z) * 0.55 + 2.0;
+            ballVel.x = (ballMesh.position.x >= 0 ? 1 : -1) * (Math.abs(ballVel.x) * 0.5 + 2.2);
+            ballVel.y = Math.max(2.2, Math.abs(ballVel.y) * 0.45);
+            ballSpinX = 0;
+          }
+        }
+
+        const keepers = [redKeeper, blueKeeper].filter(Boolean);
+        for (const k of keepers) {
+          const d = Math.hypot(k.position.x - ballMesh.position.x, k.position.z - ballMesh.position.z);
+          if (d < 1.55 && ballMesh.position.y < 3.4) {
+            const kTeam = k.userData && k.userData.team;
+            const shooterTeam = lastShooter && lastShooter.userData && lastShooter.userData.team;
+            if (kTeam && shooterTeam && kTeam !== shooterTeam) {
+              state.savesWitnessed++;
+              if (k.userData && k.userData.parts) {
+                k.userData.parts.jumpAnim = 1.0;
+                k.userData.parts.reachArm = 1.0;
+                k.userData.parts.diveSide = ballMesh.position.x >= k.position.x ? 1 : -1;
+              }
+              playActionSound(300, 180);
+              ballVel.x = -ballVel.x * 0.45 + (Math.random() - 0.5) * 4;
+              ballVel.z = -ballVel.z * 0.45;
+              ballVel.y = Math.max(2.2, Math.abs(ballVel.y) * 0.4);
+              ballSpinX = 0;
+            }
+          }
+        }
+
+        if (ballMesh.position.z <= -PITCH_HALF_L) {
+          if (Math.abs(ballMesh.position.x) <= GOAL_HALF_W + 0.5 && ballMesh.position.y <= GOAL_HEIGHT + 0.4) {
+            triggerGoal(true);
+            syncShootOrSlideButton();
+            return;
+          }
+          if (mode === "match") {
+            const shooterTeam = lastShooter && lastShooter.userData && lastShooter.userData.team;
+            if (shooterTeam === "red") setupCornerKick(true);
+            else respawnBallCenter();
+          } else {
+            respawnBallCenter();
+          }
+          syncShootOrSlideButton();
+          return;
+        }
+
+        if (ballMesh.position.z >= PITCH_HALF_L) {
+          if (Math.abs(ballMesh.position.x) <= GOAL_HALF_W + 0.5 && ballMesh.position.y <= GOAL_HEIGHT + 0.4) {
+            triggerGoal(false);
+            syncShootOrSlideButton();
+            return;
+          }
+          if (mode === "match") {
+            const shooterTeam = lastShooter && lastShooter.userData && lastShooter.userData.team;
+            if (shooterTeam === "blue") setupCornerKick(false);
+            else respawnBallCenter();
+          } else {
+            respawnBallCenter();
+          }
+          syncShootOrSlideButton();
+          return;
+        }
+
+        if (Math.abs(ballMesh.position.x) > PITCH_HALF_W) {
+          ballMesh.position.x = Math.sign(ballMesh.position.x) * (PITCH_HALF_W - 0.4);
+          ballVel.x = -ballVel.x * 0.55;
+          ballSpinX = 0;
+        }
+      }
+
+      if (pickupLockTimer > 0) {
+        pickupLockTimer = Math.max(0, pickupLockTimer - dt);
+        syncShootOrSlideButton();
+        return;
+      }
+
+      const candidates = [userModel, ...bluePlayers, ...redPlayers].filter(Boolean);
+      const shooterTeam = lastShooter && lastShooter.userData ? lastShooter.userData.team : null;
+
+      for (const p of candidates) {
+        if (ballMesh.position.y > 1.75) continue;
+        const d = p.position.distanceTo(ballMesh.position);
+        if (d < 1.38) {
+          const pTeam = p.userData ? p.userData.team : null;
+          if (ballFlying && shooterTeam && pTeam && pTeam !== shooterTeam) {
+            const ballSpeed = Math.hypot(ballVel.x, ballVel.z);
+            const speedFactor = Math.max(0.22, Math.min(0.75, 1 - (ballSpeed / 58)));
+            const distFactor = Math.max(0.65, Math.min(1.15, d / 1.1));
+            const interceptProb = Math.max(0.18, Math.min(0.72, speedFactor * distFactor));
+            if (Math.random() > interceptProb) {
+              continue;
+            }
+          }
+          if (p === userModel && mode === "training") onCoachAction("action");
+          ballCarrier = p;
+          ballFlying = false;
+          ballVel = { x: 0, y: 0, z: 0 };
+          ballSpinX = 0;
+          lastShooter = null;
+          if (p.userData) p.userData.holdTimer = 0.55 + Math.random() * 0.3;
+          break;
+        }
+      }
+      syncShootOrSlideButton();
+    }
+
+    function updateEnvironmentAnimation(dt, nowMs) {
+      if (!HAS_THREE) return;
+      for (let i = 0; i < cloudMeshes.length; i++) {
+        const c = cloudMeshes[i];
+        c.mesh.position.x += c.speed * dt;
+        if (c.mesh.position.x > 135) c.mesh.position.x = -135;
+      }
+      for (let i = 0; i < animatedFans.length; i++) {
+        const f = animatedFans[i];
+        f.mesh.position.y = f.baseY + Math.abs(Math.sin(nowMs * 0.004 + f.phase)) * 0.24;
+      }
+      for (let i = 0; i < standFlags.length; i++) {
+        const sf = standFlags[i];
+        if (sf.cloth) sf.cloth.rotation.y = Math.sin(nowMs * 0.006 + sf.phase) * 0.35;
+      }
+    }
+
+    function renderFallback2D() {
+      if (!fbCtx) return;
+      if (mode === "lobby") {
+        fbCtx.fillStyle = "#162236";
+        fbCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+        fbCtx.fillStyle = "#09090b";
+        fbCtx.fillRect(fallbackCanvas.width * 0.2, fallbackCanvas.height * 0.65, fallbackCanvas.width * 0.6, 26);
+        return;
+      }
+      fbCtx.fillStyle = "#15803d";
+      fbCtx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+
+      const cx = fallbackCanvas.width / 2;
+      const cy = fallbackCanvas.height / 2;
+
+      fbCtx.strokeStyle = "#ffffff";
+      fbCtx.lineWidth = 2;
+      fbCtx.strokeRect(cx - 120, cy - 170, 240, 340);
+      fbCtx.beginPath();
+      fbCtx.moveTo(cx - 120, cy);
+      fbCtx.lineTo(cx + 120, cy);
+      fbCtx.stroke();
+
+      const drawDot = (obj, color, r = 8) => {
+        if (!obj) return;
+        const sx = cx + (obj.position.x || 0) * 2.2;
+        const sy = cy + (obj.position.z || 0) * 2.2;
+        fbCtx.fillStyle = color;
+        fbCtx.beginPath();
+        fbCtx.arc(sx, sy, r, 0, Math.PI * 2);
+        fbCtx.fill();
+      };
+
+      bluePlayers.forEach(p => drawDot(p, p === userModel ? "#38bdf8" : "#2563eb", 7));
+      redPlayers.forEach(r => drawDot(r, "#dc2626", 7));
+      if (blueKeeper) drawDot(blueKeeper, "#10b981", 8);
+      if (redKeeper) drawDot(redKeeper, "#f59e0b", 8);
+      if (ballMesh) drawDot(ballMesh, "#ffffff", 5);
+    }
+
+    let lastFrameTime = performance.now();
+    let hudSyncAccumulator = 0;
+
+    function tick(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      try {
+        if (adCooldownTimer > 0) {
+          adCooldownTimer = Math.max(0, adCooldownTimer - dt);
+          hudSyncAccumulator += dt;
+        }
+
+        if (mode === "training" || mode === "match") {
+          if (foulCooldown > 0) foulCooldown = Math.max(0, foulCooldown - dt);
+          if (blueTeamSlideCd > 0) blueTeamSlideCd = Math.max(0, blueTeamSlideCd - dt);
+          if (redTeamSlideCd > 0) redTeamSlideCd = Math.max(0, redTeamSlideCd - dt);
+
+          updateUserAndCamera(dt);
+          updateKeepersAndAi(dt);
+          updateBallAndGoals(dt);
+          updateEnvironmentAnimation(dt, now);
+
+          if (mode === "match") {
+            secAccumulator += dt;
+            if (secAccumulator >= 1) {
+              const wholeSec = Math.floor(secAccumulator);
+              secAccumulator -= wholeSec;
+              matchTimer = Math.max(0, matchTimer - wholeSec);
+              updateHud();
+              if (matchTimer <= 0) {
+                finishCurrentSession();
+              }
+            }
+          }
+        }
+
+        if (hudSyncAccumulator >= 0.45) {
+          hudSyncAccumulator = 0;
+          updateHud();
+        }
+
+        if (HAS_THREE && renderer && scene && camera) {
+          renderer.render(scene, camera);
+        } else {
+          renderFallback2D();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("resize", () => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      if (HAS_THREE && renderer && camera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      } else if (fallbackCanvas) {
+        fallbackCanvas.width = w;
+        fallbackCanvas.height = h;
+      }
+      syncBannerOffset();
+    });
+
+    loadSave();
+    applyLanguageDirectionAndLabels();
+    switchToLobby(t("lobbyDefaultBanner"));
+    openOnboardingIfNeeded();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
